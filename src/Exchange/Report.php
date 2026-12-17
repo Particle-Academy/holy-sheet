@@ -22,7 +22,7 @@ final class Report
     public const APPROXIMATED = [
         'cell-truncated', 'chart-as-table', 'code-as-text', 'csv-escaped', 'format-approximated', 'formula-as-value',
         'formula-uncomputed', 'header-rows-flattened', 'layout-not-preserved', 'markup-as-text', 'merge-flattened',
-        'merge-unread', 'quote-flattened', 'structure-not-recovered', 'typed-as-text',
+        'merge-unread', 'quote-flattened', 'structure-not-recovered', 'tracked-change', 'typed-as-text',
     ];
 
     public const WHERE_CAP = 16;

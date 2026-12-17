@@ -4,6 +4,14 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+### Changed
+
+- fancy-conformance range moved to ^0.64.0 (dev-only; was 0.37.0). Test-only; no runtime change, nothing to do.
+
+### Fixed
+
+- `exchange/report-kinds`: `tracked-change` is an approximated kind (fancy-conformance 0.61.0 row 0033-tracked-change). Before this the closed list returned no classification for it. Nothing to do.
+
 ## [2.15.1] - 2026-11-20
 
 ### Fixed

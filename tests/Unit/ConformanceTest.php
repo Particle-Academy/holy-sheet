@@ -25,13 +25,13 @@ use ParticleAcademy\Conformance\Conformance;
  * rows, a suite renamed upstream, or a runner that silently skipped everything
  * would otherwise read as green.
  */
-const EXCHANGE_PIN = '0.37.0';
+const EXCHANGE_PIN = '0.64.0';
 
 /** Suites that list particle-academy/holy-sheet, and the rows each held at the pin. */
 const EXCHANGE_SUITES = [
     'exchange/content' => 56,
     'exchange/limits' => 32,
-    'exchange/report-kinds' => 40,
+    'exchange/report-kinds' => 41,
     'exchange/range' => 51,
     'exchange/number-display' => 44,
     'exchange/from-holy-sheet' => 32,
@@ -106,7 +106,7 @@ function exchangeRun(string $suite, array $case): mixed
 it('runs fancy-conformance at the exact pinned version', function () {
     $composer = json_decode((string) file_get_contents(__DIR__.'/../../composer.json'), true, 512, JSON_THROW_ON_ERROR);
 
-    expect($composer['require-dev']['particle-academy/fancy-conformance'] ?? null)->toBe(EXCHANGE_PIN);
+    expect($composer['require-dev']['particle-academy/fancy-conformance'] ?? null)->toBe('^'.EXCHANGE_PIN);
     expect(Conformance::version())->toBe(EXCHANGE_PIN);
 });
 

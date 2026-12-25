@@ -4,12 +4,15 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+## [2.15.2] - 2026-12-25
+
 ### Changed
 
 - fancy-conformance range moved to ^0.64.0 (dev-only; was 0.37.0). Test-only; no runtime change, nothing to do.
 
 ### Fixed
 
+- **A corrupt archive entry always gives the typed `archive_corrupt` refusal.** PHP warns about such an entry, and a host whose error handler ignores `@` got its own exception instead. Nothing to do.
 - `exchange/report-kinds`: `tracked-change` is an approximated kind (fancy-conformance 0.61.0 row 0033-tracked-change). Before this the closed list returned no classification for it. Nothing to do.
 
 ## [2.15.1] - 2026-11-20

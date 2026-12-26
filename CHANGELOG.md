@@ -4,6 +4,10 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+### Changed
+
+- Tests: the fancy-conformance pin moved from 0.64.0 to 0.69.0 (dev-only). No runtime change; nothing to do.
+
 ## [2.15.2] - 2026-12-25
 
 ### Changed

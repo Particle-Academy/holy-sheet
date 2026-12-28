@@ -25,7 +25,7 @@ use ParticleAcademy\Conformance\Conformance;
  * rows, a suite renamed upstream, or a runner that silently skipped everything
  * would otherwise read as green.
  */
-const EXCHANGE_PIN = '0.71.0';
+const EXCHANGE_PIN = '0.72.0';
 
 /** Suites that list particle-academy/holy-sheet, and the rows each held at the pin. */
 const EXCHANGE_SUITES = [

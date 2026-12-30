@@ -380,6 +380,33 @@
       "type": "str"
     }
   ],
+  "formulas": [
+    {
+      "formula": "TEXT(A1,\"000\")",
+      "value": "007",
+      "type": "str"
+    },
+    {
+      "formula": "A1>5",
+      "value": true,
+      "type": "b"
+    },
+    {
+      "formula": "A1>9",
+      "value": false,
+      "type": "b"
+    },
+    {
+      "formula": "A1/0",
+      "value": "#DIV/0!",
+      "type": "e"
+    },
+    {
+      "formula": "TEXT(A1,\"0\")",
+      "value": "7",
+      "type": "str"
+    }
+  ],
   "ods": [
     {
       "what": "days first",

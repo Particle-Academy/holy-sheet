@@ -107,6 +107,18 @@ it('writes a stored formula result with its type, and reads it back', function (
         ->and(Agent::read($bytes)['sheets'][0]['cells']['A1']['computedValue'])->toBe($value);
 })->with(fn () => array_map(static fn (array $r): array => [$r['value'], $r['type']], dateTimeFixture('results')));
 
+it('returns what a formula in the file resulted in, as the same kind of value', function (string $formula, mixed $value, string $type) {
+    $cells = ['A1' => ['value' => 7], 'B1' => ['formula' => $formula, 'computedValue' => $value]];
+    $bytes = Agent::toBytes(['sheets' => [['name' => 'S', 'cells' => $cells]]]);
+    $read = Agent::read($bytes);
+
+    expect(dateTimeSheetXml($bytes))->toContain('<c r="B1" t="'.$type.'"')
+        ->and($read['sheets'][0]['cells']['B1'])->toMatchArray(['formula' => $formula, 'computedValue' => $value])
+        ->and($read['sheets'][0]['cells']['B1']['computedValue'])->toBe($value)
+        // And once more, as a file that is opened and saved.
+        ->and(Agent::read(Agent::toBytes($read))['sheets'])->toBe($read['sheets']);
+})->with(fn () => array_map(static fn (array $r): array => [$r['formula'], $r['value'], $r['type']], dateTimeFixture('formulas')));
+
 it('takes a bare compact date in a date column, and leaves the same text alone in an object cell', function () {
     $sheet = static fn (mixed $cell): array => ['sheets' => [['name' => 'S', 'columns' => [['header' => 'D', 'type' => 'date']], 'rows' => [[$cell]]]]];
 

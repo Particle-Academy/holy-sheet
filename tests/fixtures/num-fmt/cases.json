@@ -1294,6 +1294,111 @@
     "formatCode": "\"$\"#,##0.00;-\"$\"#,##0.00;\"free\""
    },
    "rewrites": "\"$\"#,##0.00;-\"$\"#,##0.00;\"free\""
+  },
+  {
+   "code": "\"CHF \"#,##0.00",
+   "format": {
+    "currency": "CHF",
+    "formatCode": "\"CHF \"#,##0.00"
+   },
+   "rewrites": "\"CHF \"#,##0.00"
+  },
+  {
+   "code": "\"CHF \"#,##0.00;-\"CHF \"#,##0.00",
+   "format": {
+    "currency": "CHF",
+    "formatCode": "\"CHF \"#,##0.00;-\"CHF \"#,##0.00"
+   },
+   "rewrites": "\"CHF \"#,##0.00;-\"CHF \"#,##0.00"
+  },
+  {
+   "code": "\"USD \"#,##0.00",
+   "format": {
+    "currency": "USD",
+    "formatCode": "\"USD \"#,##0.00"
+   },
+   "rewrites": "\"USD \"#,##0.00"
+  },
+  {
+   "code": "\"EUR \"#,##0",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "\"EUR \"#,##0"
+   },
+   "rewrites": "\"EUR \"#,##0"
+  },
+  {
+   "code": "\"CNY \"#,##0.00",
+   "format": {
+    "currency": "CNY",
+    "formatCode": "\"CNY \"#,##0.00"
+   },
+   "rewrites": "\"CNY \"#,##0.00"
+  },
+  {
+   "code": "\"NZ$\"#,##0.00",
+   "format": {
+    "formatCode": "\"NZ$\"#,##0.00"
+   },
+   "rewrites": "\"NZ$\"#,##0.00"
+  },
+  {
+   "code": "\"NZ$ \"#,##0.00",
+   "format": {
+    "formatCode": "\"NZ$ \"#,##0.00"
+   },
+   "rewrites": "\"NZ$ \"#,##0.00"
+  },
+  {
+   "code": "[$€-1]#,##0.00",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "[$€-1]#,##0.00"
+   },
+   "rewrites": "[$€-1]#,##0.00"
+  },
+  {
+   "code": "#,##0.00 [$€-1]",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "#,##0.00 [$€-1]"
+   },
+   "rewrites": "#,##0.00 [$€-1]"
+  },
+  {
+   "code": "#,##0.00 \"zł\"",
+   "format": {
+    "formatCode": "#,##0.00 \"zł\""
+   },
+   "rewrites": "#,##0.00 \"zł\""
+  },
+  {
+   "code": "0.0 \"kg\"",
+   "format": {
+    "formatCode": "0.0 \"kg\""
+   },
+   "rewrites": "0.0 \"kg\""
+  },
+  {
+   "code": "#,##0,\"k\"",
+   "format": {
+    "formatCode": "#,##0,\"k\""
+   },
+   "rewrites": "#,##0,\"k\""
+  },
+  {
+   "code": "#,##0.0,\"k\"",
+   "format": {
+    "formatCode": "#,##0.0,\"k\""
+   },
+   "rewrites": "#,##0.0,\"k\""
+  },
+  {
+   "code": "# ??/??",
+   "format": {
+    "formatCode": "# ??/??"
+   },
+   "rewrites": "# ??/??"
   }
  ],
  "ods": [

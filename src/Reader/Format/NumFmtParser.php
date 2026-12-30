@@ -230,6 +230,9 @@ final class NumFmtParser
             $text = substr($code, 1, $end - 1);
             if (!isset(self::SYMBOL_TO_ISO[$text]) && preg_match('/^[A-Z]{3} $/D', $text) !== 1) return null;
             $iso = self::SYMBOL_TO_ISO[$text] ?? substr($text, 0, 3);
+            // `"CHF "#,##0`: the writer has a sign for this one, so it would show
+            // as something else (`CHF5`, `$5` for `"USD "`). The code is kept.
+            if (!isset(self::SYMBOL_TO_ISO[$text]) && ($iso === 'CNY' || in_array($iso, self::SYMBOL_TO_ISO, true))) return null;
             $token = substr($code, 0, $end + 1);
         } elseif (str_starts_with($code, '[$¥-804]')) {
             $iso = 'CNY';

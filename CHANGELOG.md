@@ -4,6 +4,72 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-30
+
+### Added
+
+- The JSON Schema for a cell's `format` lists `currency` and `formatCode`. Both
+  were accepted and written before, but a caller held to the schema could not
+  send them.
+
+### Changed
+
+- **BREAKING (in a minor): `read()` returns a currency only when the file names
+  one.** An amount formatted with a sign that belongs to no single currency
+  (`"kr"#,##0`, `"R$ "#,##0.00`), or with text that is not a currency at all
+  (`"Qty "0`), used to come back as `displayFormat: "currency"` with no
+  `currency`, which every consumer shows as US dollars. It now comes back as
+  `formatCode`, the format exactly as the file has it, and is written back
+  unchanged. **What to do:** if you look for `displayFormat === "currency"`,
+  also handle a cell that has `formatCode` instead: show the value through that
+  code, or as a plain number. Never fall back to dollars.
+- **BREAKING (in a minor): the same for `.ods`.** A currency cell whose file
+  names no currency comes back with a `formatCode` (or as a plain number when it
+  has no sign at all). A `$` marked with a country reads as that country's
+  dollar: New Zealand's was read as USD. **What to do:** as above.
+- **BREAKING (in a minor): the value of a cell with `displayFormat: "date"` can
+  carry a time.** It is `YYYY-MM-DD` for a whole day, as before, and
+  `YYYY-MM-DDTHH:MM:SSZ` when the value in the file has a time of day. **What to
+  do:** if you need the day alone, take the first 10 characters. If you give a
+  time to a `date` cell and don't want it in the file, leave the time out: it
+  used to be cut off for you. In document exchange (`Extractor`)
+  such a cell is a `datetime` value shown as its day.
+- **BREAKING (in a minor): `read()` returns `displayFormat: "number"`,
+  `"percentage"` or `"currency"` only for a format that shows a number exactly as
+  they do.** `0` and `0.00` have no thousands separator, but came back as
+  `number`, which has one: the year 2024 was saved again as 2,024. They come back
+  as `formatCode` now, and so do codes with brackets or red for negatives
+  (`#,##0;(#,##0)`, `"$"#,##0.00_);("$"#,##0.00)`), leading zeros, optional
+  digits, or a percentage with a thousands separator or a space. `currency` is
+  still beside the code when the code names one. The same goes for number and
+  percentage formats in `.ods` files, which also lost the words around a number.
+  **What to do:** where you look at `displayFormat`, handle `formatCode` too: show
+  the value through the code, or as a plain number. Document exchange handles it
+  for you, see Fixed.
+- **BREAKING (in a minor): Excel's built-in formats come back as what they
+  are.** Ids 1, 2, 39 and 40 came back as `number` and now have a `formatCode`,
+  as above. Ids 5 to 8, 11 to 13, 37, 38, 41 to 44 and 48 came back with no
+  format and now have a `formatCode` too. For 5 to 8, 42 and 44, which show the
+  currency of whoever opens the file, it is the same format without a sign: the
+  file does not name the currency, and neither does `read()`. **What to do:** as
+  above.
+- **BREAKING (in a minor): `fromCsv` makes a field a number only when writing that
+  number gives the field back.** `007` became 7, a twenty-digit id became
+  9223372036854775807 or lost its last digits, and `+15550100` and `1e5` became
+  other numbers too. They are text now, and so is a field that begins with `=`,
+  which became a formula when the result was written. `3.00` is the number 3, and
+  its column has `decimals: 2`. **What to do:** a cell in `rows` can be an object
+  now, `['value' => '007']` for such text; read its value if you walk the rows yourself. To
+  have a formula, set one on the cell. To compute with `1e5` or `+5`, convert it
+  first.
+- A Chinese yuan amount is written with the number format `[$¥-804]#,##0.00`
+  instead of `"¥"#,##0.00`. It looks the same in a spreadsheet application. The
+  yen has the same sign, and without the mark a yuan amount was read back as yen.
+  Nothing to do, unless you compare the styles of written files.
+- Tests: the fancy-conformance pin moved from 0.71.0 to 0.72.0 (dev-only). No runtime change; nothing to do.
+- Tests: the fancy-conformance pin moved from 0.70.0 to 0.71.0 (dev-only). No runtime change; nothing to do.
+- Tests: the fancy-conformance pin moved from 0.64.0 to 0.70.0 (dev-only). No runtime change; nothing to do.
+
 ### Fixed
 
 - **A date keeps the layout of the file.** A date cell whose format is not the one
@@ -78,6 +144,8 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
   format. Exponents, fractions and formats that scale the number are exported as
   before. Nothing to do.
 - A `%` inside text (`"5% "0`) no longer makes a number read as a percentage.
+- **A corrupt archive entry always gives the typed `archive_corrupt` refusal.** PHP warns about such an entry, and a host whose error handler ignores `@` got its own exception instead. Nothing to do.
+- `exchange/report-kinds`: `tracked-change` is an approximated kind (fancy-conformance 0.61.0 row 0033-tracked-change). Before this the closed list returned no classification for it. Nothing to do.
 
 ### Security
 
@@ -87,81 +155,6 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 - A number format made of many unclosed brackets no longer takes a time that
   grows with the square of its length to read (100,000 brackets took 9
   seconds in Node). Nothing to do.
-
-### Added
-
-- The JSON Schema for a cell's `format` lists `currency` and `formatCode`. Both
-  were accepted and written before, but a caller held to the schema could not
-  send them.
-
-### Changed
-
-- **BREAKING (in a minor): `read()` returns a currency only when the file names
-  one.** An amount formatted with a sign that belongs to no single currency
-  (`"kr"#,##0`, `"R$ "#,##0.00`), or with text that is not a currency at all
-  (`"Qty "0`), used to come back as `displayFormat: "currency"` with no
-  `currency`, which every consumer shows as US dollars. It now comes back as
-  `formatCode`, the format exactly as the file has it, and is written back
-  unchanged. **What to do:** if you look for `displayFormat === "currency"`,
-  also handle a cell that has `formatCode` instead: show the value through that
-  code, or as a plain number. Never fall back to dollars.
-- **BREAKING (in a minor): the same for `.ods`.** A currency cell whose file
-  names no currency comes back with a `formatCode` (or as a plain number when it
-  has no sign at all). A `$` marked with a country reads as that country's
-  dollar: New Zealand's was read as USD. **What to do:** as above.
-- **BREAKING (in a minor): the value of a cell with `displayFormat: "date"` can
-  carry a time.** It is `YYYY-MM-DD` for a whole day, as before, and
-  `YYYY-MM-DDTHH:MM:SSZ` when the value in the file has a time of day. **What to
-  do:** if you need the day alone, take the first 10 characters. If you give a
-  time to a `date` cell and don't want it in the file, leave the time out: it
-  used to be cut off for you. In document exchange (`Extractor`)
-  such a cell is a `datetime` value shown as its day.
-- **BREAKING (in a minor): `read()` returns `displayFormat: "number"`,
-  `"percentage"` or `"currency"` only for a format that shows a number exactly as
-  they do.** `0` and `0.00` have no thousands separator, but came back as
-  `number`, which has one: the year 2024 was saved again as 2,024. They come back
-  as `formatCode` now, and so do codes with brackets or red for negatives
-  (`#,##0;(#,##0)`, `"$"#,##0.00_);("$"#,##0.00)`), leading zeros, optional
-  digits, or a percentage with a thousands separator or a space. `currency` is
-  still beside the code when the code names one. The same goes for number and
-  percentage formats in `.ods` files, which also lost the words around a number.
-  **What to do:** where you look at `displayFormat`, handle `formatCode` too: show
-  the value through the code, or as a plain number. Document exchange handles it
-  for you, see Fixed.
-- **BREAKING (in a minor): Excel's built-in formats come back as what they
-  are.** Ids 1, 2, 39 and 40 came back as `number` and now have a `formatCode`,
-  as above. Ids 5 to 8, 11 to 13, 37, 38, 41 to 44 and 48 came back with no
-  format and now have a `formatCode` too. For 5 to 8, 42 and 44, which show the
-  currency of whoever opens the file, it is the same format without a sign: the
-  file does not name the currency, and neither does `read()`. **What to do:** as
-  above.
-- **BREAKING (in a minor): `fromCsv` makes a field a number only when writing that
-  number gives the field back.** `007` became 7, a twenty-digit id became
-  9223372036854775807 or lost its last digits, and `+15550100` and `1e5` became
-  other numbers too. They are text now, and so is a field that begins with `=`,
-  which became a formula when the result was written. `3.00` is the number 3, and
-  its column has `decimals: 2`. **What to do:** a cell in `rows` can be an object
-  now, `['value' => '007']` for such text; read its value if you walk the rows yourself. To
-  have a formula, set one on the cell. To compute with `1e5` or `+5`, convert it
-  first.
-- A Chinese yuan amount is written with the number format `[$¥-804]#,##0.00`
-  instead of `"¥"#,##0.00`. It looks the same in a spreadsheet application. The
-  yen has the same sign, and without the mark a yuan amount was read back as yen.
-  Nothing to do, unless you compare the styles of written files.
-- Tests: the fancy-conformance pin moved from 0.71.0 to 0.72.0 (dev-only). No runtime change; nothing to do.
-- Tests: the fancy-conformance pin moved from 0.70.0 to 0.71.0 (dev-only). No runtime change; nothing to do.
-- Tests: the fancy-conformance pin moved from 0.64.0 to 0.70.0 (dev-only). No runtime change; nothing to do.
-
-## [2.15.2] - 2026-12-25
-
-### Changed
-
-- fancy-conformance range moved to ^0.64.0 (dev-only; was 0.37.0). Test-only; no runtime change, nothing to do.
-
-### Fixed
-
-- **A corrupt archive entry always gives the typed `archive_corrupt` refusal.** PHP warns about such an entry, and a host whose error handler ignores `@` got its own exception instead. Nothing to do.
-- `exchange/report-kinds`: `tracked-change` is an approximated kind (fancy-conformance 0.61.0 row 0033-tracked-change). Before this the closed list returned no classification for it. Nothing to do.
 
 ## [2.15.1] - 2026-11-20
 

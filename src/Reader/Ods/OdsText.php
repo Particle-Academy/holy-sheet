@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace HolySheet\Reader\Ods;
 
+use DOMNode;
+use HolySheet\Reader\ReadLimits;
 use SimpleXMLElement;
 
 /**
@@ -11,8 +13,8 @@ use SimpleXMLElement;
  *
  * A paragraph is mixed content — runs, links, `text:s` for extra spaces,
  * `text:tab`, `text:line-break` — and its meaning depends on ORDER, which
- * SimpleXML does not expose. So each paragraph is serialised and walked as a
- * token stream. Inside a paragraph, elements are matched by local name: the
+ * SimpleXML does not expose. So each paragraph is walked as the DOM nodes it
+ * is. Inside a paragraph, elements are matched by local name: the
  * only elements that change the text are all in the text namespace, and no
  * other namespace defines one with the same name.
  *
@@ -26,84 +28,65 @@ final class OdsText
     /** Elements whose text is not part of the paragraph (a note, a comment). */
     private const SKIPPED = ['annotation', 'note'];
 
+    /** The most one count is read as: past every limit, and still an exact number. */
+    private const MANY = 1000000000000000;
+
     /**
      * The `text:p` / `text:h` children joined with "\n", or null when there are none.
+     * The spaces a `text:s` stands for are counted against `$limits` before they
+     * are made: thirty bytes can ask for any number of them.
      */
-    public static function paragraphs(SimpleXMLElement $element): ?string
+    public static function paragraphs(SimpleXMLElement $element, ?ReadLimits $limits = null): ?string
     {
         $lines = [];
         foreach ($element->children(Ns::TEXT) as $name => $paragraph) {
             if ($name === 'p' || $name === 'h') {
-                $lines[] = self::paragraph($paragraph);
+                $lines[] = self::paragraph($paragraph, $limits);
             }
         }
 
         return $lines === [] ? null : implode("\n", $lines);
     }
 
-    public static function paragraph(SimpleXMLElement $paragraph): string
+    public static function paragraph(SimpleXMLElement $paragraph, ?ReadLimits $limits = null): string
     {
-        $xml = (string) $paragraph->asXML();
-
-        preg_match_all(
-            '/<!--.*?-->|<!\[CDATA\[(.*?)\]\]>|<\?.*?\?>|<(\/?)(?:[^\s\/>:]+:)?([^\s\/>]+)([^>]*?)(\/?)>|([^<]+)/s',
-            $xml,
-            $tokens,
-            PREG_SET_ORDER,
-        );
-
         $out = '';
-        $depth = 0;          // element depth, the paragraph itself being 1
-        $skipUntil = null;   // depth at which a skipped element closes
         $ignoreSpace = true; // at the start of a paragraph, white space is dropped
-
-        foreach ($tokens as $t) {
-            $isText = isset($t[6]) && $t[6] !== '';
-            $isCdata = !$isText && isset($t[1]) && $t[1] !== '' && ($t[3] ?? '') === '';
-
-            if ($isText || $isCdata) {
-                if ($skipUntil !== null) continue;
-                $chars = $isText ? html_entity_decode($t[6], ENT_QUOTES | ENT_XML1, 'UTF-8') : $t[1];
-                self::appendCharacters($out, $chars, $ignoreSpace);
-                continue;
-            }
-
-            $name = $t[3] ?? '';
-            if ($name === '') continue; // a comment or processing instruction
-
-            $closing = $t[2] === '/';
-            $selfClosing = $t[5] === '/';
-
-            if ($closing) {
-                if ($skipUntil === $depth) $skipUntil = null;
-                $depth--;
-                continue;
-            }
-
-            $depth++;
-            if ($skipUntil === null && $depth > 1) {
-                if (in_array($name, self::SKIPPED, true)) {
-                    $skipUntil = $depth;
-                } elseif ($name === 's') {
-                    $count = preg_match('/(?:^|\s)(?:[^\s=:]+:)?c\s*=\s*["\'](\d+)["\']/', $t[4], $m) === 1 ? (int) $m[1] : 1;
-                    $out .= str_repeat(' ', max(1, $count));
-                    $ignoreSpace = false;
-                } elseif ($name === 'tab') {
-                    $out .= "\t";
-                    $ignoreSpace = false;
-                } elseif ($name === 'line-break') {
-                    $out .= "\n";
-                    $ignoreSpace = false;
-                }
-            }
-
-            if ($selfClosing) {
-                if ($skipUntil === $depth) $skipUntil = null;
-                $depth--;
-            }
-        }
+        self::walk(dom_import_simplexml($paragraph), $limits, $out, $ignoreSpace);
 
         return $out;
+    }
+
+    private static function walk(DOMNode $parent, ?ReadLimits $limits, string &$out, bool &$ignoreSpace): void
+    {
+        for ($node = $parent->firstChild; $node !== null; $node = $node->nextSibling) {
+            if ($node->nodeType === XML_TEXT_NODE || $node->nodeType === XML_CDATA_SECTION_NODE) {
+                self::appendCharacters($out, (string) $node->nodeValue, $ignoreSpace);
+                continue;
+            }
+            if ($node->nodeType !== XML_ELEMENT_NODE) continue;
+
+            $name = $node->localName;
+            if (in_array($name, self::SKIPPED, true)) continue;
+            if ($name === 's') {
+                $count = 1;
+                foreach ($node->attributes as $attribute) {
+                    if ($attribute->localName === 'c' && preg_match('/^\d+$/D', $attribute->nodeValue) === 1) {
+                        $count = min(self::MANY, max(1, (int) $attribute->nodeValue));
+                    }
+                }
+                if ($count > 1) $limits?->repeatedText($count);
+                $out .= str_repeat(' ', $count);
+                $ignoreSpace = false;
+            } elseif ($name === 'tab') {
+                $out .= "\t";
+                $ignoreSpace = false;
+            } elseif ($name === 'line-break') {
+                $out .= "\n";
+                $ignoreSpace = false;
+            }
+            self::walk($node, $limits, $out, $ignoreSpace);
+        }
     }
 
     private static function appendCharacters(string &$out, string $chars, bool &$ignoreSpace): void

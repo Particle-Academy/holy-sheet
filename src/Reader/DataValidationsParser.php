@@ -39,10 +39,11 @@ final class DataValidationsParser
 
     /**
      * @param  list<string>  $sheetNames  the sheets being read: a list held on any other is left out
-     * @param  array<string,string>  $definedNames  what a name means on this sheet, by its lower-cased (ASCII) name
+     * @param  array<string,string>  $definedNames  what a name of this sheet's own means, by its lower-cased (ASCII) name
+     * @param  array<string,string>  $workbookNames  the same for the whole workbook, where the sheet has no such name
      * @return list<array<string,mixed>>
      */
-    public static function parse(SimpleXMLElement $worksheet, string $ownSheet, array $sheetNames, array $definedNames, bool $date1904, ?ReadLimits $limits = null): array
+    public static function parse(SimpleXMLElement $worksheet, string $ownSheet, array $sheetNames, array $definedNames, bool $date1904, ?ReadLimits $limits = null, array $workbookNames = []): array
     {
         $root = dom_import_simplexml($worksheet);
         $elements = self::children(self::child($root, 'dataValidations'), 'dataValidation');
@@ -52,6 +53,7 @@ final class DataValidationsParser
             }
         }
 
+        $known = array_fill_keys($sheetNames, true);
         $out = [];
         foreach ($elements as $el) {
             $cells = $el->hasAttribute('sqref') ? $el->getAttribute('sqref') : (self::child($el, 'sqref')?->textContent ?? '');
@@ -71,9 +73,14 @@ final class DataValidationsParser
             if ($ranges === []) {
                 continue;
             }
-            $rule = self::rule($el, $count === 1 ? $ranges[0] : null, $ownSheet, $definedNames, $date1904);
-            if ($rule === null
-                || DataValidations::problems(DataValidations::toSchema(['sqref' => $ranges[0]] + $rule, $ownSheet), $ownSheet, $sheetNames, false, 0) !== []) {
+            $rule = self::rule($el, $count === 1 ? $ranges[0] : null, $ownSheet, $definedNames, $workbookNames, $date1904);
+            if ($rule === null) {
+                continue;
+            }
+            // The sheet a list is on is looked up here: problems() goes through every name.
+            $said = DataValidations::toSchema(['sqref' => $ranges[0]] + $rule, $ownSheet);
+            $source = isset($said['source']) ? DataValidations::sourceRange($said['source'], $ownSheet) : null;
+            if (($source !== null && ! isset($known[$source->sheet])) || DataValidations::problems($said, $ownSheet, null, false, 0) !== []) {
                 continue;
             }
             foreach ($ranges as $sqref) {
@@ -90,9 +97,10 @@ final class DataValidationsParser
      *
      * @param  ?string  $only  the one range the rule covers, or null when it covers several
      * @param  array<string,string>  $definedNames
+     * @param  array<string,string>  $workbookNames
      * @return ?array<string,mixed>
      */
-    private static function rule(DOMElement $el, ?string $only, string $ownSheet, array $definedNames, bool $date1904): ?array
+    private static function rule(DOMElement $el, ?string $only, string $ownSheet, array $definedNames, array $workbookNames, bool $date1904): ?array
     {
         $type = $el->getAttribute('type');
         if (! in_array($type, DataValidations::TYPES, true)) {
@@ -106,7 +114,7 @@ final class DataValidationsParser
         $operator = null;
         $formula2 = null;
         if ($type === 'list') {
-            $formula1 = self::listFormula(self::formula($el, 'formula1'), $only, $ownSheet, $definedNames);
+            $formula1 = self::listFormula(self::formula($el, 'formula1'), $only, $ownSheet, $definedNames, $workbookNames);
         } else {
             $operator = $el->hasAttribute('operator') ? $el->getAttribute('operator') : 'between';
             if (! in_array($operator, DataValidations::OPERATORS, true)) {
@@ -156,8 +164,9 @@ final class DataValidationsParser
      * absolute range. Null for anything computed.
      *
      * @param  array<string,string>  $definedNames
+     * @param  array<string,string>  $workbookNames
      */
-    private static function listFormula(string $formula, ?string $only, string $ownSheet, array $definedNames): ?string
+    private static function listFormula(string $formula, ?string $only, string $ownSheet, array $definedNames, array $workbookNames): ?string
     {
         if (strlen($formula) >= 2 && $formula[0] === '"' && $formula[-1] === '"') {
             $inside = substr($formula, 1, -1);
@@ -174,7 +183,7 @@ final class DataValidationsParser
         if ($range === null) {
             // A name for a fixed range of cells is that range. It has to name
             // its sheet and be absolute; a name for a formula is not a range.
-            $means = $definedNames[strtolower($formula)] ?? '';
+            $means = $definedNames[strtolower($formula)] ?? $workbookNames[strtolower($formula)] ?? '';
             $range = str_contains($means, '!') ? self::range($means, null, $ownSheet) : null;
         }
 

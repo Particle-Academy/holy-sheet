@@ -18,7 +18,7 @@ namespace HolySheet\Schema;
  */
 final class Inference
 {
-    private const SAMPLE_SIZE = 50;
+    public const SAMPLE_SIZE = 50;
 
     private const ISO_DATE = '/^\d{4}-\d{2}-\d{2}$/';
     private const ISO_DATETIME = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/';

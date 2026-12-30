@@ -56,13 +56,20 @@ final class ArrayBuilder
      */
     private static function inferColumns(array $rows, array $headers, array $options): array
     {
+        // One pass over the cells there are. Walking every row again for each
+        // column took columns x rows steps, which a few megabytes of commas and
+        // line breaks make a hundred thousand million of.
+        $samples = array_fill_keys(array_keys($headers), []);
+        foreach ($rows as $row) {
+            foreach ($row as $i => $value) {
+                if ($value !== null && isset($samples[$i]) && count($samples[$i]) < Inference::SAMPLE_SIZE) {
+                    $samples[$i][] = $value;
+                }
+            }
+        }
         $columns = [];
         foreach ($headers as $i => $headerName) {
-            $columnValues = [];
-            foreach ($rows as $row) {
-                $columnValues[] = $row[$i] ?? null;
-            }
-            $columns[] = Inference::detect($columnValues, (string) $headerName, $options);
+            $columns[] = Inference::detect($samples[$i], (string) $headerName, $options);
         }
         return $columns;
     }

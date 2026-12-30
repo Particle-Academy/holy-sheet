@@ -58,6 +58,15 @@ final class OdsStyles
     /** @var array<string,array<string,mixed>> */
     private array $resolved = [];
 
+    /** @var array<string,array<string,?string>> what each parent style says with all it inherits */
+    private array $said = [];
+
+    /** @var array<string,array<string,mixed>|false> data styles by depth and name, false for one that says nothing */
+    private array $dataFormats = [];
+
+    /** @var array<string,CellFormat|false> */
+    private array $formats = [];
+
     private ?int $defaultFontSize = null;
 
     public function __construct(?SimpleXMLElement $content, ?SimpleXMLElement $styles)
@@ -81,6 +90,14 @@ final class OdsStyles
      * @param  bool  $dateHasTime  whether an office:date-value carries a time of day
      */
     public function cellFormat(string $styleName, ?string $valueType, ?string $currency, bool $dateHasTime): ?CellFormat
+    {
+        $key = implode("\0", [$valueType ?? '', $valueType === 'currency' ? (string) $currency : '', (int) $dateHasTime, $styleName]);
+        $format = $this->formats[$key] ??= $this->buildFormat($styleName, $valueType, $currency, $dateHasTime) ?? false;
+
+        return $format === false ? null : $format;
+    }
+
+    private function buildFormat(string $styleName, ?string $valueType, ?string $currency, bool $dateHasTime): ?CellFormat
     {
         $p = $this->properties($styleName);
         $data = $p['data'];
@@ -152,27 +169,106 @@ final class OdsStyles
     }
 
     /**
-     * The style and its ancestors, nearest first, ending with the default style.
+     * What the style a cell names says with all it inherits. It is normally
+     * automatic; a parent is always common.
      *
-     * @return list<SimpleXMLElement>
+     * @return array<string,?string>
      */
-    private function chain(string $name): array
+    private function sayings(string $name): array
     {
+        $el = $this->automatic[$name] ?? null;
+        if ($el === null || !isset($this->common[$name])) return $this->inherited($name);
+
+        return self::own($el) + $this->inherited(self::parentOf($el));
+    }
+
+    /**
+     * What a parent style says with all it inherits itself: each value from the
+     * nearest style that sets it, ending with the default style. Every style is
+     * worked out once, from its parent's answer. Walking each cell's ancestors
+     * to the end instead took time that grew with the square of a chain of styles.
+     *
+     * @return array<string,?string>
+     */
+    private function inherited(string $name): array
+    {
+        // The ancestors no answer is known for yet, nearest first.
         $chain = [];
-        $seen = [];
-        // The cell's own style is normally automatic; a parent is always common.
-        $el = $this->automatic[$name] ?? $this->common[$name] ?? null;
-        while ($el !== null && !isset($seen[$name])) {
-            $seen[$name] = true;
-            $chain[] = $el;
-            $name = (string) $el->attributes(Ns::STYLE)['parent-style-name'];
-            $el = $name === '' ? null : ($this->common[$name] ?? $this->automatic[$name] ?? null);
+        $place = [];
+        $said = $this->said[$name] ?? null;
+        while ($said === null) {
+            if (isset($place[$name])) {
+                // Styles that are each other's ancestors: each has what the
+                // others say from where it stands, so the loop is gone through twice.
+                foreach (array_slice($chain, $place[$name]) as $again) $chain[] = $again;
+                break;
+            }
+            $el = $this->common[$name] ?? $this->automatic[$name] ?? null;
+            if ($el === null) break;
+            $place[$name] = count($chain);
+            $chain[] = [$name, $el];
+            $name = self::parentOf($el);
+            $said = $this->said[$name] ?? null;
         }
-        if ($this->default !== null) {
-            $chain[] = $this->default;
+        $said ??= $this->default !== null ? self::own($this->default) : [];
+        for ($i = count($chain) - 1; $i >= 0; $i--) {
+            [$style, $el] = $chain[$i];
+            $this->said[$style] = $said = self::own($el) + $said;
         }
 
-        return $chain;
+        return $said;
+    }
+
+    private static function parentOf(SimpleXMLElement $style): string
+    {
+        return (string) $style->attributes(Ns::STYLE)['parent-style-name'];
+    }
+
+    /**
+     * What one style element says itself. A key is only there when it says
+     * something, which may be null: "no colour" is said too.
+     *
+     * @return array<string,?string>
+     */
+    private static function own(SimpleXMLElement $el): array
+    {
+        $out = [];
+        $dataStyle = (string) $el->attributes(Ns::STYLE)['data-style-name'];
+        if ($dataStyle !== '') $out['dataStyle'] = $dataStyle;
+
+        $text = self::child($el, Ns::STYLE, 'text-properties');
+        $cell = self::child($el, Ns::STYLE, 'table-cell-properties');
+        $paragraph = self::child($el, Ns::STYLE, 'paragraph-properties');
+        foreach ([
+            'weight' => [$text, Ns::FO, 'font-weight'],
+            'slant' => [$text, Ns::FO, 'font-style'],
+            'size' => [$text, Ns::FO, 'font-size'],
+            'align' => [$paragraph, Ns::FO, 'text-align'],
+            'alignSource' => [$cell, Ns::STYLE, 'text-align-source'],
+            'background' => [$cell, Ns::FO, 'background-color'],
+        ] as $key => [$props, $ns, $attribute]) {
+            if ($props !== null && isset($props->attributes($ns)[$attribute])) {
+                $out[$key] = trim((string) $props->attributes($ns)[$attribute]);
+            }
+        }
+
+        if ($text !== null) {
+            // "Automatic" colour: whatever the viewer's window text is. No fixed colour.
+            if ((string) $text->attributes(Ns::STYLE)['use-window-font-color'] === 'true') {
+                $out['color'] = null;
+            } elseif (isset($text->attributes(Ns::FO)['color'])) {
+                $out['color'] = self::hex((string) $text->attributes(Ns::FO)['color']);
+            }
+        }
+        if ($cell !== null) {
+            $fo = $cell->attributes(Ns::FO);
+            foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                $raw = $fo['border-'.$side] ?? $fo['border'] ?? null;
+                if ($raw !== null) $out[$side] = self::border((string) $raw);
+            }
+        }
+
+        return $out;
     }
 
     /** @return array<string,mixed> */
@@ -182,106 +278,44 @@ final class OdsStyles
             return $this->resolved[$name];
         }
 
-        $chain = $this->chain($name);
-
-        $weight = self::first($chain, 'text-properties', Ns::FO, 'font-weight');
-        $style = self::first($chain, 'text-properties', Ns::FO, 'font-style');
-        $size = self::first($chain, 'text-properties', Ns::FO, 'font-size');
-
-        $dataStyle = null;
-        foreach ($chain as $el) {
-            $candidate = (string) $el->attributes(Ns::STYLE)['data-style-name'];
-            if ($candidate !== '') {
-                $dataStyle = $candidate;
-                break;
-            }
-        }
+        $said = $this->sayings($name);
+        $weight = $said['weight'] ?? null;
+        $slant = $said['slant'] ?? null;
+        $background = $said['background'] ?? null;
 
         return $this->resolved[$name] = [
             'bold' => $weight !== null && ($weight === 'bold' || (is_numeric($weight) && (int) $weight >= 600)),
-            'italic' => $style === 'italic' || $style === 'oblique',
-            'textAlign' => self::textAlign($chain),
-            'color' => self::color($chain),
-            'backgroundColor' => self::background($chain),
-            'fontSize' => $size !== null && preg_match('/^([0-9]*\.?[0-9]+)pt$/', $size, $m) === 1 ? (int) (float) $m[1] : null,
-            'borderTop' => self::border($chain, 'top'),
-            'borderRight' => self::border($chain, 'right'),
-            'borderBottom' => self::border($chain, 'bottom'),
-            'borderLeft' => self::border($chain, 'left'),
-            'data' => $this->dataFormat($dataStyle),
+            'italic' => $slant === 'italic' || $slant === 'oblique',
+            'textAlign' => self::textAlign($said),
+            'color' => $said['color'] ?? null,
+            'backgroundColor' => $background === null || $background === 'transparent' ? null : self::hex($background),
+            'fontSize' => preg_match('/^([0-9]*\.?[0-9]+)pt$/', $said['size'] ?? '', $m) === 1 ? (int) (float) $m[1] : null,
+            'borderTop' => $said['top'] ?? null,
+            'borderRight' => $said['right'] ?? null,
+            'borderBottom' => $said['bottom'] ?? null,
+            'borderLeft' => $said['left'] ?? null,
+            'data' => $this->dataFormat($said['dataStyle'] ?? null),
         ];
     }
 
-    /**
-     * The nearest value of one property attribute.
-     *
-     * @param  list<SimpleXMLElement>  $chain
-     */
-    private static function first(array $chain, string $properties, string $ns, string $attribute): ?string
+    private static function border(string $raw): ?string
     {
-        foreach ($chain as $el) {
-            $props = self::child($el, Ns::STYLE, $properties);
-            if ($props !== null && isset($props->attributes($ns)[$attribute])) {
-                return trim((string) $props->attributes($ns)[$attribute]);
-            }
-        }
+        $value = strtolower(trim($raw));
+        if ($value === '' || preg_match('/\b(none|hidden)\b/', $value) === 1) return null;
 
-        return null;
+        return preg_match('/#([0-9a-f]{6})\b/', $value, $m) === 1 ? '#'.strtoupper($m[1]) : '#000000';
     }
 
-    /** @param  list<SimpleXMLElement>  $chain */
-    private static function color(array $chain): ?string
-    {
-        foreach ($chain as $el) {
-            $props = self::child($el, Ns::STYLE, 'text-properties');
-            if ($props === null) continue;
-            // "Automatic" colour: whatever the viewer's window text is. No fixed colour.
-            if ((string) $props->attributes(Ns::STYLE)['use-window-font-color'] === 'true') return null;
-            if (isset($props->attributes(Ns::FO)['color'])) {
-                return self::hex((string) $props->attributes(Ns::FO)['color']);
-            }
-        }
-
-        return null;
-    }
-
-    /** @param  list<SimpleXMLElement>  $chain */
-    private static function background(array $chain): ?string
-    {
-        $value = self::first($chain, 'table-cell-properties', Ns::FO, 'background-color');
-
-        return $value === null || $value === 'transparent' ? null : self::hex($value);
-    }
-
-    /** @param  list<SimpleXMLElement>  $chain */
-    private static function border(array $chain, string $side): ?string
-    {
-        foreach ($chain as $el) {
-            $props = self::child($el, Ns::STYLE, 'table-cell-properties');
-            if ($props === null) continue;
-            $fo = $props->attributes(Ns::FO);
-            $value = isset($fo['border-'.$side]) ? (string) $fo['border-'.$side] : (isset($fo['border']) ? (string) $fo['border'] : null);
-            if ($value === null) continue;
-
-            $value = strtolower(trim($value));
-            if ($value === '' || preg_match('/\b(none|hidden)\b/', $value) === 1) return null;
-
-            return preg_match('/#([0-9a-f]{6})\b/', $value, $m) === 1 ? '#'.strtoupper($m[1]) : '#000000';
-        }
-
-        return null;
-    }
-
-    /** @param  list<SimpleXMLElement>  $chain */
-    private static function textAlign(array $chain): ?string
+    /** @param  array<string,?string>  $said */
+    private static function textAlign(array $said): ?string
     {
         // text-align-source="value-type" means "align by what the value is"
         // (numbers right, text left): the stored fo:text-align is not in effect.
-        if (self::first($chain, 'table-cell-properties', Ns::STYLE, 'text-align-source') === 'value-type') {
+        if (($said['alignSource'] ?? null) === 'value-type') {
             return null;
         }
 
-        return match ($align = self::first($chain, 'paragraph-properties', Ns::FO, 'text-align')) {
+        return match ($align = $said['align'] ?? null) {
             null, '' => null,
             'start' => 'left',
             'end' => 'right',
@@ -313,7 +347,16 @@ final class OdsStyles
         if ($name === null || $depth > 4 || !isset($this->dataStyles[$name])) {
             return null;
         }
-        $el = $this->dataStyles[$name];
+        // Once for each style and depth: styles whose maps name each other would
+        // otherwise be read again for every way through them.
+        $format = $this->dataFormats[$depth.' '.$name] ??= $this->readDataFormat($this->dataStyles[$name], $depth) ?? false;
+
+        return $format === false ? null : $format;
+    }
+
+    /** @return array{displayFormat?:string,decimals?:int,currency?:string,formatCode?:string,builtinFormat?:int}|null */
+    private function readDataFormat(SimpleXMLElement $el, int $depth): ?array
+    {
 
         // LibreOffice writes a signed format as the NEGATIVE sub-format with a
         // map to the positive one; the positive one is the format as authored.

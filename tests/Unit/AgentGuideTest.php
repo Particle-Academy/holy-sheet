@@ -9,7 +9,7 @@ declare(strict_types=1);
  * fails a build instead of telling a model one thing in PHP and another in
  * Node. Edit all three copies, then all three constants.
  */
-const AGENT_GUIDE_SHA256 = '2762bf66fd49075762a6bcbae3614f2a1df0764d4a081e8bc00f2feaad6bae75';
+const AGENT_GUIDE_SHA256 = 'ea626326bf74fbe4faf6090070d6b328cd934f280ef9707279ad31bb56202a2f';
 
 it('returns the guide, and it is the shared one', function () {
     $guide = HolySheet\Agent::guide();

@@ -8,6 +8,7 @@ use DOMDocument;
 use DOMElement;
 use HolySheet\Exceptions\OfficeTemplateRefused;
 use HolySheet\Exceptions\UnsupportedFormatException;
+use HolySheet\Reader\ReadLimits;
 use LogicException;
 
 /**
@@ -92,10 +93,12 @@ final class OfficeTemplate
      * @throws OfficeTemplateRefused `macro_enabled` or `family_mismatch`
      * @throws UnsupportedFormatException a declaration that carries a DOCTYPE
      */
-    public static function kind(SourceArchive $zip, string $path = '(bytes)'): string
+    public static function kind(SourceArchive $zip, string $path = '(bytes)', ?ReadLimits $limits = null): string
     {
+        $limits ??= ReadLimits::from();
         $types = $zip->read('[Content_Types].xml');
         if ($types !== null) {
+            self::count($types, $limits);
             // Reading this as merely unparsable would make the package a plain
             // document, and every declaration in it would go unchecked.
             if (PartXml::declaresDoctype($types)) {
@@ -106,7 +109,7 @@ final class OfficeTemplate
         }
         $mimetype = $zip->read('mimetype');
         if ($mimetype !== null) {
-            return self::odfKind($zip, $mimetype);
+            return self::odfKind($zip, $mimetype, $limits);
         }
 
         return self::DOCUMENT;
@@ -212,7 +215,20 @@ final class OfficeTemplate
         return $kind;
     }
 
-    private static function odfKind(SourceArchive $zip, string $mimetype): string
+    /** Refuse a part with more elements than the read limits allow, before it is parsed. A part with a DOCTYPE is refused by whatever reads it. */
+    private static function count(?string $xml, ReadLimits $limits): void
+    {
+        if ($xml === null) {
+            return;
+        }
+        try {
+            $limits->elements($xml);
+        } catch (UnsupportedFormatException) {
+            // The parse says so in its own words.
+        }
+    }
+
+    private static function odfKind(SourceArchive $zip, string $mimetype, ReadLimits $limits): string
     {
         $own = self::FAMILIES[self::FAMILY];
         if ($mimetype !== $own['odfTemplate']) {

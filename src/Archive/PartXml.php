@@ -174,6 +174,25 @@ final class PartXml
     public static function scanTags(string $xml, int $maxDepth, callable $visit): void
     {
         $src = self::asciiCompatible($xml);
+        self::walkTags($src, false, function (int $depth, int $start, int $end) use ($src, $maxDepth, $visit): void {
+            if ($depth > $maxDepth) {
+                return;
+            }
+            [$qname, $attrs] = self::tag(substr($src, $start, $end - $start));
+            $colon = strpos($qname, ':');
+            $visit($depth, $colon === false ? '' : substr($qname, 0, $colon), $colon === false ? $qname : substr($qname, $colon + 1), $attrs);
+        });
+    }
+
+    /**
+     * `$tag($depth, $start, $end)` for every element of the first root, or of
+     * the whole part (what follows the root is no document, but costs a parser
+     * its time), with where the text inside its `<` and `>` starts and ends.
+     *
+     * @param  callable(int, int, int):void  $tag
+     */
+    private static function walkTags(string $src, bool $all, callable $tag): void
+    {
         $n = strlen($src);
         $i = 0;
         $depth = -1;
@@ -215,7 +234,7 @@ final class PartXml
                     $depth--;
                 }
                 // Only the first top-level element is the document, as when parsed.
-                if ($depth < 0 && $seenRoot) {
+                if ($depth < 0 && $seenRoot && ! $all) {
                     return;
                 }
                 $i = $end === false ? $n : $end + 1;
@@ -225,19 +244,14 @@ final class PartXml
             $end = self::tagEnd($src, $i + 1);
             $selfClosing = $end > 0 && ($src[$end - 1] ?? '') === '/';
             $depth++;
-            if ($depth === 0 && $seenRoot) {
+            if ($depth === 0 && $seenRoot && ! $all) {
                 return;
             }
             $seenRoot = true;
-            if ($depth <= $maxDepth) {
-                $inner = substr($src, $i + 1, ($selfClosing ? $end - 1 : $end) - $i - 1);
-                [$qname, $attrs] = self::tag($inner);
-                $colon = strpos($qname, ':');
-                $visit($depth, $colon === false ? '' : substr($qname, 0, $colon), $colon === false ? $qname : substr($qname, $colon + 1), $attrs);
-            }
+            $tag($depth, $i + 1, max($i + 1, $selfClosing ? $end - 1 : $end));
             if ($selfClosing) {
                 $depth--;
-                if ($depth < 0) {
+                if ($depth < 0 && ! $all) {
                     return;
                 }
             }
@@ -245,25 +259,95 @@ final class PartXml
         }
     }
 
+    /**
+     * Refuse a part that would parse into too much, BEFORE libxml sees it:
+     * `$over('maxElements', $count)` and `$over('maxAttributes', $count)` are
+     * called when a count passes its limit, and throw. Every ordinary part is
+     * settled by counting `<`, which no element goes without; only a part with
+     * more of them than elements allowed is looked at tag by tag.
+     *
+     * A part in an encoding whose markup is not ASCII is counted in UTF-8 as
+     * well as it stands, since libxml would decode it.
+     *
+     * @param  callable(string, int):void  $over
+     */
+    public static function count(string $xml, int $maxElements, int $maxAttributes, callable $over): void
+    {
+        $src = self::asciiCompatible($xml);
+        // An attribute takes five characters at least, and a `<` inside one is
+        // no XML, so an element with too many is a long run without a `<`.
+        $long = 5 * min($maxAttributes, 13000);
+        foreach (array_filter([$src, self::otherEncoding($src)], is_string(...)) as $text) {
+            $many = substr_count($text, '<') - substr_count($text, '</') > $maxElements;
+            if (preg_match('/<[^!?\/<][^<]{'.$long.'}/', $text) === 0) {
+                if (! $many) {
+                    continue;
+                }
+                // Without a comment or CDATA to hold a `<`, that count is of elements.
+                if (! str_contains($text, '<!') && substr_count($text, '<') - substr_count($text, '</') - substr_count($text, '<?') > $maxElements) {
+                    $over('maxElements', $maxElements + 1);
+                }
+            }
+            $elements = 0;
+            self::walkTags($text, true, function (int $depth, int $start, int $end) use ($text, $long, $maxElements, $maxAttributes, $over, &$elements): void {
+                if (++$elements > $maxElements) {
+                    $over('maxElements', $elements);
+                }
+                if ($end - $start < $long) {
+                    return;
+                }
+                $from = $start + strcspn($text, " \t\r\n", $start, $end - $start);
+                $attributes = preg_match_all(self::ATTRIBUTE, substr($text, $from, $end - $from));
+                if ($attributes === false || $attributes > $maxAttributes) {
+                    $over('maxAttributes', $attributes === false ? $maxAttributes + 1 : $attributes);
+                }
+            });
+        }
+    }
+
+    /**
+     * One `name = "value"`. What is not one is stepped over and never looked at
+     * again: starting over at each character of a long run without an `=` took
+     * time that grew with its square.
+     */
+    private const ATTRIBUTE = '/([^\s=\/]++)(?:\s*+=\s*+(?:"([^"]*+)"|\'([^\']*+)\')|(*SKIP)(*FAIL))/';
+
+    /** Encodings whose bytes below 128 are ASCII wherever markup is looked for. */
+    private const ASCII_BASED = '/^(?:utf-?8|us-ascii|ascii|iso-?8859-[0-9]+|latin[0-9]|(?:windows-|cp)125[0-9]|koi8-[a-z]+|shift_jis|sjis|gbk|gb2312|gb18030|big5|euc-[a-z]+|utf-?(?:16|32).*)$/i';
+
+    /** The part in UTF-8 when it is, or says it is, in an encoding a byte scan cannot read; null otherwise. */
+    private static function otherEncoding(string $src): ?string
+    {
+        if (str_starts_with($src, "\x4C\x6F\xA7\x94")) {
+            $label = 'IBM037'; // `<?xml` in EBCDIC, which libxml knows by sight
+        } elseif (preg_match('/^(?:\xEF\xBB\xBF)?<\?xml\s[^>]*?encoding\s*=\s*["\']([A-Za-z0-9._:-]+)["\']/', substr($src, 0, 300), $m) === 1) {
+            $label = $m[1];
+        } else {
+            return null;
+        }
+        if (preg_match(self::ASCII_BASED, $label) === 1 || ! function_exists('iconv')) {
+            return null;
+        }
+        $text = @iconv($label, 'UTF-8//IGNORE', $src);
+
+        return $text === false ? null : $text;
+    }
+
     /** The first `>` outside a quoted attribute value, or the end. */
     private static function tagEnd(string $src, int $from): int
     {
         $n = strlen($src);
-        $quote = null;
-        for ($i = $from; $i < $n; $i++) {
-            $ch = $src[$i];
-            if ($quote !== null) {
-                if ($ch === $quote) {
-                    $quote = null;
-                }
-            } elseif ($ch === '"' || $ch === "'") {
-                $quote = $ch;
-            } elseif ($ch === '>') {
-                return $i;
+        while (true) {
+            $from += strcspn($src, "\"'>", min($from, $n));
+            if ($from >= $n || $src[$from] === '>') {
+                return min($from, $n);
             }
+            $close = strpos($src, $src[$from], $from + 1);
+            if ($close === false) {
+                return $n;
+            }
+            $from = $close + 1;
         }
-
-        return $n;
     }
 
     /**
@@ -277,7 +361,7 @@ final class PartXml
         $inner = trim($inner);
         $nameLength = strcspn($inner, " \t\r\n");
         $attrs = [];
-        if (preg_match_all('/([^\s=\/]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/', substr($inner, $nameLength), $m, PREG_SET_ORDER) > 0) {
+        if (preg_match_all(self::ATTRIBUTE, substr($inner, $nameLength), $m, PREG_SET_ORDER) > 0) {
             foreach ($m as $a) {
                 $value = ($a[2] ?? '') !== '' ? $a[2] : ($a[3] ?? '');
                 $attrs[$a[1]] = html_entity_decode($value, ENT_QUOTES | ENT_XML1, 'UTF-8');

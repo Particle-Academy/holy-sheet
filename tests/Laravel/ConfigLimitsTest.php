@@ -16,11 +16,17 @@ function rebindHolySheet(): void
     Facade::clearResolvedInstance('holy-sheet');
 }
 
-it('ships every read limit in the package config at its default, with no env()', function () {
+it('ships the read limits in the package config at their defaults, with no env()', function () {
     $config = require __DIR__.'/../../config/holy-sheet.php';
     $source = (string) file_get_contents(__DIR__.'/../../config/holy-sheet.php');
 
-    expect($config['limits'])->toBe(ReadLimits::ARCHIVE_DEFAULTS + ReadLimits::DEFAULTS)
+    // These four follow another limit while nobody sets them, so the config only names them.
+    $follow = ['maxCells', 'maxRepeatedTextBytes', 'maxColumnDefinitions', 'maxElements'];
+    foreach ($follow as $limit) {
+        expect($source)->toContain("// '{$limit}' => ".ReadLimits::DEFAULTS[$limit].',');
+    }
+
+    expect($config['limits'])->toBe(array_diff_key(ReadLimits::ARCHIVE_DEFAULTS + ReadLimits::DEFAULTS, array_flip($follow)))
         ->and($config['query_limit'])->toBe(5000)
         ->and($source)->not->toContain('env(');
 });

@@ -218,8 +218,8 @@ final class Agent
      * `convertTemplate()` tells them.
      *
      * Options: `sheet` reads only the sheet of that exact name (the others are
-     * never parsed); `limits` overrides ReadLimits::DEFAULTS (`maxRows`,
-     * `maxColumns`, `maxCells`, `maxSharedStrings`, `maxDataValidations`). `describe()` takes the same.
+     * never parsed); `limits` overrides ReadLimits::DEFAULTS and the archive's
+     * own (ReadLimits::ARCHIVE_DEFAULTS), by name. `describe()` takes the same.
      *
      * @param  array{sheet?: string, limits?: array<string,int>}  $options
      * @return array<string,mixed>

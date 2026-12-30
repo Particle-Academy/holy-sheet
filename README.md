@@ -177,9 +177,16 @@ A read is bounded by what the file expands into, not only by its bytes:
 |---|---|---|
 | `maxRows` | 1,048,576 | per sheet: the highest row a cell or `<row>` uses |
 | `maxColumns` | 16,384 | per sheet: the highest column a cell or `<col>` uses |
-| `maxCells` | 20,000,000 | the whole workbook, every cell element |
+| `maxCells` | 5,368,709, or 1 for 50 bytes of `maxExpandedBytes` if that is more (to 20,000,000) | the whole workbook, every cell element |
 | `maxSharedStrings` | 20,000,000 | entries in the shared-strings table |
 | `maxDataValidations` | 100,000 | the whole workbook, every range a data validation covers |
+| `maxRepeatedCells` | 250,000 | the whole workbook, cells the file repeats instead of storing: ODS repeat counts, and a sheet part a second sheet names too. They count toward `maxCells` as well. Raise it for a LibreOffice sheet with one value or one row repeated over more cells than that |
+| `maxRepeatedTextBytes` | 268,435,456 (256 MiB), or `maxExpandedBytes` if you raise it past that | the whole workbook, UTF-8 bytes of text that cells share or repeat, once for each use: shared strings, repeated ODS text, ODS runs of spaces |
+| `maxMergedRegions` | 100,000 | the whole workbook, a repeated ODS span once for each repeat |
+| `maxColumnDefinitions` | 16,384, or `maxColumns` if you raise it past that | per sheet: `<col>` elements |
+| `maxSheets` | 10,000 | the sheets the read is asked for |
+| `maxElements` | 8,388,608, or 1 for 8 bytes of `maxPartBytes` if that is more | per part: XML elements, used or not |
+| `maxAttributes` | 256 | per XML element, namespace declarations included |
 
 Each is checked before the thing it counts is built. Override any of them with
 positive integers; an unknown key or any other value is refused as
@@ -218,9 +225,10 @@ real cost of a read is memory.
 | `maxCompressionRatio` | 1,000 | one part's size over its compressed size |
 | `maxRows` | 1,048,576 | per sheet (Excel's own limit) |
 | `maxColumns` | 16,384 | per sheet (Excel's own limit) |
-| `maxCells` | 20,000,000 | the workbook |
+| `maxCells` | 5,368,709, more when you raise `maxExpandedBytes` | the workbook |
 | `maxSharedStrings` | 20,000,000 | the shared-strings table |
 | `maxDataValidations` | 100,000 | the workbook, every range a rule covers |
+| `maxRepeatedCells`, `maxRepeatedTextBytes`, `maxMergedRegions`, `maxColumnDefinitions`, `maxSheets`, `maxElements`, `maxAttributes` | in the table above | what a small file can multiply |
 
 ```php
 // One read:
@@ -228,6 +236,7 @@ Agent::read($bytes, ['limits' => ['maxPartBytes' => 160 * 1048576, 'maxCells' =>
 
 // Laravel, for every read through the facade or the container:
 // php artisan vendor:publish --tag=holy-sheet-config, then in config/holy-sheet.php
+// (leave a limit out and it has its default, or follows the one it grows with)
 'limits' => ['maxPartBytes' => 167772160, 'maxCells' => 2500000, /* the rest at their defaults */],
 
 // Anywhere else, the same defaults on an instance:

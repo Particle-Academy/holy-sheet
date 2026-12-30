@@ -450,7 +450,7 @@ final class DataValidations
         return $r?->toSchema('');
     }
 
-    private static function sourceRange(mixed $source, string $ownSheet): ?ChartRange
+    public static function sourceRange(mixed $source, string $ownSheet): ?ChartRange
     {
         return self::gridRange($source, $ownSheet);
     }

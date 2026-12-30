@@ -37,6 +37,9 @@ final class StylesParser
         $fills = self::parseFills($xml);
         $borders = self::parseBorders($xml);
 
+        // Each code is read once, however many formats use it: a code can be as
+        // long as the file, and a million formats can name the same one.
+        $codes = [];
         $xfs = [];
         if ($xml->cellXfs && $xml->cellXfs->xf) {
             foreach ($xml->cellXfs->xf as $xf) {
@@ -53,20 +56,7 @@ final class StylesParser
                 $font = $fonts[$fontId] ?? null;
                 $fill = $fills[$fillId] ?? null;
                 $border = $borders[$borderId] ?? null;
-                $customCode = $numFmts[$numFmtId] ?? NumFmtParser::builtin($numFmtId);
-                $numFmtParsed = NumFmtParser::parse($customCode);
-                // A code no displayFormat describes is kept verbatim, so it is
-                // reported (and written back) rather than silently lost. Excel's
-                // own limit is 255 characters, and so is the validator's: a
-                // longer one is no format, and is left out.
-                $foreign = $numFmtParsed === null && $customCode !== null && trim($customCode) !== '' && strcasecmp(trim($customCode), 'General') !== 0 && strlen($customCode) <= 255
-                    ? $customCode
-                    : null;
-                // The currency that code names, when it is certain about it.
-                if ($foreign !== null) {
-                    $currency = NumFmtParser::currencyOf($foreign);
-                    if ($currency !== null) $numFmtParsed = ['currency' => $currency];
-                }
+                [$customCode, $numFmtParsed, $foreign] = $codes[$numFmtId] ??= self::codeOf($numFmts[$numFmtId] ?? NumFmtParser::builtin($numFmtId));
                 // A date keeps the layout it has in the file.
                 $date = $numFmtParsed['displayFormat'] ?? '';
                 if (isset(NumFmtBuilder::DATE_CODES[$date])) {
@@ -87,6 +77,26 @@ final class StylesParser
         }
 
         return $xfs;
+    }
+
+    /** @return array{0:?string,1:?array<string,mixed>,2:?string} the code, what it parses to, and the code again when it is kept as it stands */
+    private static function codeOf(?string $code): array
+    {
+        $parsed = NumFmtParser::parse($code);
+        // A code no displayFormat describes is kept verbatim, so it is reported
+        // (and written back) rather than silently lost. Excel's own limit is 255
+        // characters, and so is the validator's: a longer one is no format, and
+        // is left out.
+        $foreign = $parsed === null && $code !== null && strlen($code) <= 255 && trim($code) !== '' && strcasecmp(trim($code), 'General') !== 0
+            ? $code
+            : null;
+        // The currency that code names, when it is certain about it.
+        if ($foreign !== null) {
+            $currency = NumFmtParser::currencyOf($foreign);
+            if ($currency !== null) $parsed = ['currency' => $currency];
+        }
+
+        return [$code, $parsed, $foreign];
     }
 
     private static function parseNumFmts(SimpleXMLElement $xml): array

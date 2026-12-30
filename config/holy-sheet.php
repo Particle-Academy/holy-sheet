@@ -66,8 +66,10 @@ return [
     | Archive (the bytes): the file, its member count, one part's size, every
     | part together, and one part's size over its compressed size.
     | Read (what the bytes become): rows and columns per sheet, cells in the
-    | workbook, entries in the shared-strings table. maxRows and maxColumns
-    | default to Excel's own sheet limits.
+    | workbook, entries in the shared-strings table, and what a small file can
+    | repeat: cells, text, merged regions, column definitions, sheets, XML
+    | elements and attributes. maxRows and maxColumns default to Excel's own
+    | sheet limits. The README says what each one counts.
     |
     */
     'limits' => [
@@ -78,9 +80,19 @@ return [
         'maxCompressionRatio' => 1000,
         'maxRows' => 1048576,
         'maxColumns' => 16384,
-        'maxCells' => 20000000,
         'maxSharedStrings' => 20000000,
         'maxDataValidations' => 100000,
+        'maxRepeatedCells' => 250000,
+        'maxMergedRegions' => 100000,
+        'maxSheets' => 10000,
+        'maxAttributes' => 256,
+
+        // Not set here, so that each grows when you raise the limit it follows.
+        // Set one to fix its value.
+        // 'maxCells' => 5368709,               // or 1 for 50 bytes of maxExpandedBytes, to 20,000,000
+        // 'maxRepeatedTextBytes' => 268435456, // or maxExpandedBytes
+        // 'maxColumnDefinitions' => 16384,     // or maxColumns
+        // 'maxElements' => 8388608,            // or 1 for 8 bytes of maxPartBytes
     ],
 
     /*

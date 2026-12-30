@@ -88,11 +88,15 @@ final class OdsReader
     public function readArchive(SourceArchive $zip, string $path = '(bytes)', ?string $only = null, ?ReadLimits $limits = null): Workbook
     {
         $this->limits = $limits ?? ReadLimits::from();
-        $sourceKind = OfficeTemplate::kind($zip, $path);
-        $content = $zip->read('content.xml');
-        $styles = $zip->read('styles.xml');
-        $meta = $zip->read('meta.xml');
+        $counted = $this->limits;
+        $sourceKind = OfficeTemplate::kind($zip, $path, $counted);
+        $read = static function (string $part) use ($zip, $counted): ?string {
+            $xml = $zip->read($part);
+            if ($xml !== null) $counted->part($part, $xml);
 
+            return $xml;
+        };
+        $content = $read('content.xml');
         if ($content === null) {
             throw new RuntimeException("[holy-sheet] missing content.xml in {$path}");
         }
@@ -100,6 +104,7 @@ final class OdsReader
         if ($contentXml === false) {
             throw new RuntimeException("[holy-sheet] failed to parse content.xml in {$path}");
         }
+        $styles = $read('styles.xml');
         $stylesXml = is_string($styles) ? PartXml::simple($styles) : false;
 
         $styleIndex = new OdsStyles($contentXml, $stylesXml === false ? null : $stylesXml);
@@ -109,19 +114,18 @@ final class OdsReader
         $sheets = [];
         $body = OdsStyles::child($contentXml, Ns::OFFICE, 'body');
         $spreadsheet = $body === null ? null : OdsStyles::child($body, Ns::OFFICE, 'spreadsheet');
-        if ($only !== null) {
-            $names = [];
-            if ($spreadsheet !== null) {
-                foreach ($spreadsheet->children(Ns::TABLE) as $name => $table) {
-                    if ($name === 'table') {
-                        $names[] = (string) $table->attributes(Ns::TABLE)['name'];
-                    }
+        $names = [];
+        if ($spreadsheet !== null) {
+            foreach ($spreadsheet->children(Ns::TABLE) as $name => $table) {
+                if ($name === 'table') {
+                    $names[] = (string) $table->attributes(Ns::TABLE)['name'];
                 }
             }
-            if (! in_array($only, $names, true)) {
-                throw new SheetNotFoundException($only, $names);
-            }
         }
+        if ($only !== null && ! in_array($only, $names, true)) {
+            throw new SheetNotFoundException($only, $names);
+        }
+        $counted->sheets($only === null ? count($names) : count(array_keys($names, $only, true)));
         if ($spreadsheet !== null) {
             foreach ($spreadsheet->children(Ns::TABLE) as $name => $table) {
                 if ($name === 'table') {
@@ -140,11 +144,13 @@ final class OdsReader
         // A read narrowed to one table is not the workbook, so it names no active sheet.
         $active = null;
         if ($only === null && $sheets !== []) {
-            $settings = $zip->read('settings.xml');
+            $settings = $read('settings.xml');
             $name = is_string($settings) ? self::activeTable($settings) : null;
             $index = $name === null ? false : array_search($name, array_map(static fn (Sheet $s): string => $s->name, $sheets), true);
             $active = $index === false ? 0 : $index;
         }
+
+        $meta = $read('meta.xml');
 
         return new Workbook($sheets, is_string($meta) ? self::readMeta($meta) : [], $sourceKind, activeSheet: $active);
     }
@@ -227,9 +233,10 @@ final class OdsReader
     }
 
     /**
-     * Column default cell styles as [first index, last index, style name].
+     * Column default cell styles, one for each column up to the sheet's edge, so
+     * a cell finds its own in one step however many column elements there are.
      *
-     * @param  list<array{0:int,1:int,2:string}>  $columns
+     * @param  array<int,string>  $columns
      */
     private static function collectColumns(SimpleXMLElement $container, array &$columns, int &$next, array &$hidden = []): void
     {
@@ -239,7 +246,9 @@ final class OdsReader
                 $repeat = max(1, (int) (string) ($attrs['number-columns-repeated'] ?? '1'));
                 $style = (string) ($attrs['default-cell-style-name'] ?? '');
                 if ($style !== '') {
-                    $columns[] = [$next, $next + $repeat - 1, $style];
+                    for ($i = $next; $i < min($next + $repeat, self::MAX_COLUMNS); $i++) {
+                        $columns[$i] = $style;
+                    }
                 }
                 if (self::isHiddenVisibility($el)) {
                     $hidden[] = [$next, $next + $repeat - 1];
@@ -253,7 +262,7 @@ final class OdsReader
     }
 
     /**
-     * @param  list<array{0:int,1:int,2:string}>  $columns
+     * @param  array<int,string>  $columns
      * @param  array{row:int,cells:array<string,Cell>,merges:list<MergedRegion>}  $state
      */
     private function walkRows(SimpleXMLElement $container, OdsStyles $styles, array $columns, array &$state): void
@@ -270,7 +279,7 @@ final class OdsReader
     }
 
     /**
-     * @param  list<array{0:int,1:int,2:string}>  $columns
+     * @param  array<int,string>  $columns
      * @param  array{row:int,cells:array<string,Cell>,merges:list<MergedRegion>}  $state
      */
     private function readRow(SimpleXMLElement $row, OdsStyles $styles, array $columns, array &$state): void
@@ -285,7 +294,7 @@ final class OdsReader
 
         // One pass over the cells, reading each one that holds anything ONCE,
         // however many columns and rows it repeats across.
-        $entries = [];
+        $runs = []; // [first column, columns, what was read, span, style name]
         $column = 0;
         foreach ($row->children(Ns::TABLE) as $name => $cell) {
             if ($name !== 'table-cell' && $name !== 'covered-table-cell') continue;
@@ -294,60 +303,77 @@ final class OdsReader
             $span = $name === 'table-cell'
                 ? [max(1, (int) (string) ($attrs['number-columns-spanned'] ?? '1')), max(1, (int) (string) ($attrs['number-rows-spanned'] ?? '1'))]
                 : [1, 1];
-            $read = self::hasContent($cell) ? $this->readCell($cell) : null;
+            $read = $this->readCell($cell);
 
             $count = max(1, (int) (string) ($attrs['number-columns-repeated'] ?? '1'));
             if ($read !== null || $span !== [1, 1]) {
                 $style = (string) ($attrs['style-name'] ?? '');
-                for ($i = 0; $i < $count && $column + $i < self::MAX_COLUMNS; $i++) {
-                    $entries[] = [$column + $i, $read, $span, $style];
-                }
+                $runs[] = [$column, min($count, self::MAX_COLUMNS - $column), $read, $span, $style];
             }
 
             $column += $count;
             if ($column >= self::MAX_COLUMNS) break;
         }
 
-        if ($entries === []) {
+        if ($runs === []) {
             $state['row'] += $repeat;
             return;
         }
 
         // The whole repeat block is counted before any of it is expanded: one
-        // cell repeated across a sheet is billions of cells from one element.
+        // cell repeated across a sheet is billions of cells from one element,
+        // and so is an empty one that spans its neighbours, as a merged region
+        // for each.
+        $rowsHere = min($repeat, self::MAX_ROWS - $state['row']);
         if ($this->limits !== null) {
-            $rowsHere = min($repeat, self::MAX_ROWS - $state['row']);
-            $values = 0;
-            $width = 0;
-            foreach ($entries as [$col, $read]) {
-                $width = max($width, $col + 1);
+            $width = $values = $stored = $spans = 0;
+            foreach ($runs as [$first, $count, $read, $span]) {
+                $width = max($width, $first + $count);
+                if ($span !== [1, 1]) $spans += $count;
                 if ($read !== null) {
-                    $values++;
+                    $values += $count;
+                    $stored++;
                 }
             }
             $this->limits->sheet($state['row'] + $rowsHere, $width, $values * $rowsHere);
+            $this->limits->repeatedCells($values * $rowsHere - $stored);
+            $this->limits->mergedRegions($spans * $rowsHere);
+            foreach ($runs as [, $count, $read]) {
+                if ($read !== null && $count * $rowsHere > 1) {
+                    $this->limits->repeatedText(($count * $rowsHere - 1) * self::textBytes($read));
+                }
+            }
         }
 
-        for ($r = 0; $r < $repeat && $state['row'] < self::MAX_ROWS; $r++) {
-            $rowNumber = $state['row'] + 1;
-            foreach ($entries as [$col, $read, $span, $style]) {
-                $address = CellAddress::letter($col).$rowNumber;
+        // What is the same in every row the block repeats is worked out once.
+        $entries = [];
+        foreach ($runs as [$first, $count, $read, $span, $style]) {
+            for ($col = $first; $col < $first + $count; $col++) {
+                $until = $span === [1, 1] ? null : CellAddress::letter(min($col + $span[0], self::MAX_COLUMNS) - 1);
+                $format = $value = null;
+                if ($read !== null) {
+                    $styleName = $style !== '' ? $style : ($rowStyle !== '' ? $rowStyle : ($columns[$col] ?? 'Default'));
+                    $format = $styles->cellFormat($styleName, $read['type'], $read['currency'], $read['dateHasTime']);
+                    $value = $read['value'];
+                    if ($read['seconds'] !== null) {
+                        // A date or time value always has a date or datetime format by now.
+                        $value = gmdate($format?->displayFormat === 'date' && $read['seconds'] % 86400 === 0 ? 'Y-m-d' : 'Y-m-d\TH:i:s\Z', $read['seconds']);
+                    }
+                }
+                $entries[] = [CellAddress::letter($col), $until, $span[1] - 1, $read, $format, $value];
+            }
+        }
 
-                if ($span !== [1, 1]) {
-                    $state['merges'][] = new MergedRegion(
-                        $address,
-                        CellAddress::letter(min($col + $span[0], self::MAX_COLUMNS) - 1).min($rowNumber + $span[1] - 1, self::MAX_ROWS),
-                    );
+        for ($r = 0; $r < $rowsHere; $r++) {
+            $rowNumber = $state['row'] + 1;
+            foreach ($entries as [$letter, $until, $down, $read, $format, $value]) {
+                $address = $letter.$rowNumber;
+
+                if ($until !== null) {
+                    $state['merges'][] = new MergedRegion($address, $until.min($rowNumber + $down, self::MAX_ROWS));
                 }
                 if ($read === null) continue;
 
-                $styleName = $style !== '' ? $style : ($rowStyle !== '' ? $rowStyle : self::columnStyle($columns, $col));
-                $format = $styles->cellFormat($styleName, $read['type'], $read['currency'], $read['dateHasTime']);
-                $value = $read['value'];
-                if ($read['seconds'] !== null) {
-                    // A date or time value always has a date or datetime format by now.
-                    $value = gmdate($format?->displayFormat === 'date' && $read['seconds'] % 86400 === 0 ? 'Y-m-d' : 'Y-m-d\TH:i:s\Z', $read['seconds']);
-                }
                 $state['cells'][$address] = new Cell(
                     address: $address,
                     value: $value,
@@ -361,43 +387,43 @@ final class OdsReader
         }
     }
 
-    /** @param  list<array{0:int,1:int,2:string}>  $columns */
-    private static function columnStyle(array $columns, int $column): string
+    /**
+     * The bytes of text in one cell, as `ReadLimits::repeatedText()` counts them.
+     *
+     * @param  array<string,mixed>  $read
+     */
+    private static function textBytes(array $read): int
     {
-        foreach ($columns as [$first, $last, $style]) {
-            if ($column >= $first && $column <= $last) return $style;
+        $bytes = 0;
+        foreach ([$read['value'], $read['formula'], $read['cached'], $read['comment']?->text, $read['comment']?->author] as $text) {
+            if (is_string($text)) $bytes += strlen($text);
         }
 
-        return 'Default';
+        return $bytes;
     }
 
     /**
-     * A cell holds something when it has a value type, a formula, a comment, or
-     * text. A cell with only a style is formatting over nothing, as in xlsx.
-     */
-    private static function hasContent(SimpleXMLElement $cell): bool
-    {
-        if (isset($cell->attributes(Ns::OFFICE)['value-type'])) return true;
-        if (isset($cell->attributes(Ns::TABLE)['formula'])) return true;
-        if (OdsStyles::child($cell, Ns::OFFICE, 'annotation') !== null) return true;
-
-        return (OdsText::paragraphs($cell) ?? '') !== '';
-    }
-
-    /**
-     * Everything about a cell that does not depend on where it is.
+     * Everything about a cell that does not depend on where it is, or null when
+     * it holds nothing. A cell holds something when it has a value type, a
+     * formula, a comment, or text; with only a style it is formatting over
+     * nothing, as in xlsx.
      *
      * A date or time value becomes an ISO string only once the cell's format has
      * decided date or datetime, so it is carried as `seconds` (Unix, UTC) until
      * then, and `value` is null.
      *
-     * @return array{value:string|int|float|bool|null,formula:?string,cached:string|int|float|bool|null,type:?string,currency:?string,dateHasTime:bool,comment:?CellComment,seconds:?int}
+     * @return array{value:string|int|float|bool|null,formula:?string,cached:string|int|float|bool|null,type:?string,currency:?string,dateHasTime:bool,comment:?CellComment,seconds:?int}|null
      */
-    private function readCell(SimpleXMLElement $cell): array
+    private function readCell(SimpleXMLElement $cell): ?array
     {
         $office = $cell->attributes(Ns::OFFICE);
         $type = isset($office['value-type']) ? (string) $office['value-type'] : null;
-        $text = OdsText::paragraphs($cell);
+        $text = OdsText::paragraphs($cell, $this->limits);
+        $formulaAttr = $cell->attributes(Ns::TABLE)['formula'] ?? null;
+        $annotation = OdsStyles::child($cell, Ns::OFFICE, 'annotation');
+        if ($type === null && $formulaAttr === null && $annotation === null && ($text ?? '') === '') {
+            return null;
+        }
 
         $seconds = null;
         $dateHasTime = false;
@@ -431,7 +457,6 @@ final class OdsReader
 
         $formula = null;
         $cached = null;
-        $formulaAttr = $cell->attributes(Ns::TABLE)['formula'] ?? null;
         if ($formulaAttr !== null) {
             $translated = OdsFormula::toA1((string) $formulaAttr);
             $literalBoolean = $type === 'boolean' && preg_match('/^\s*(TRUE|FALSE)\(\)\s*$/i', $translated) === 1;
@@ -444,11 +469,10 @@ final class OdsReader
         }
 
         $comment = null;
-        $annotation = OdsStyles::child($cell, Ns::OFFICE, 'annotation');
         if ($annotation !== null) {
             $creator = OdsStyles::child($annotation, Ns::DC, 'creator');
             $author = $creator === null ? '' : trim((string) $creator);
-            $comment = new CellComment(OdsText::paragraphs($annotation) ?? '', $author === '' ? null : $author);
+            $comment = new CellComment(OdsText::paragraphs($annotation, $this->limits) ?? '', $author === '' ? null : $author);
         }
 
         return [

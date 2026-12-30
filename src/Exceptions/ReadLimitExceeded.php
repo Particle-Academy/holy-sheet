@@ -7,9 +7,9 @@ namespace HolySheet\Exceptions;
 /**
  * A read stopped because the spreadsheet is bigger than a read limit allows.
  *
- * `reason` is always `read_limit`; `limit` names which one (`maxRows`,
- * `maxColumns`, `maxCells`, `maxSharedStrings`, `maxDataValidations`), `max` is its value and
- * `actual` what the file holds. The message says the same in plain words, for
+ * `reason` is always `read_limit`; `limit` names which one (a key of
+ * `Reader\ReadLimits::DEFAULTS`), `max` is its value and `actual` what the file
+ * holds. The message says the same in plain words, for
  * showing to a person: "Spreadsheet refused: a sheet has 1,200,000 rows, over
  * the limit of 1,048,576 rows (maxRows) by 151,424."
  *
@@ -25,6 +25,13 @@ final class ReadLimitExceeded extends ArchiveRefused
         'maxCells' => ['the workbook has at least', 'cell', 'cells', 'at least '],
         'maxSharedStrings' => ['the workbook has', 'shared string', 'shared strings', ''],
         'maxDataValidations' => ['the workbook has at least', 'data validation', 'data validations', 'at least '],
+        'maxRepeatedCells' => ['the workbook repeats at least', 'cell', 'cells', 'at least '],
+        'maxRepeatedTextBytes' => ['the workbook repeats at least', 'byte of text', 'bytes of text', 'at least '],
+        'maxMergedRegions' => ['the workbook has at least', 'merged region', 'merged regions', 'at least '],
+        'maxColumnDefinitions' => ['a sheet has', 'column definition', 'column definitions', ''],
+        'maxSheets' => ['the workbook has', 'sheet', 'sheets', ''],
+        'maxElements' => ['one part has at least', 'XML element', 'XML elements', 'at least '],
+        'maxAttributes' => ['one XML element has', 'attribute', 'attributes', ''],
     ];
 
     public function __construct(

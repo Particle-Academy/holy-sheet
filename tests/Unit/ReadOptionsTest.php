@@ -31,6 +31,11 @@ it('has cases to run', function () {
 
 it('reads each shared case as written', function (array $case) {
     $bytes = readOptionFixture($case['file']);
+    $memory = ini_parse_quantity((string) ini_get('memory_limit'));
+    if (isset($case['megabytes']) && $memory > 0 && $memory < $case['megabytes'] * 1048576) {
+        ini_set('memory_limit', $case['megabytes'].'M');
+    }
+    $start = microtime(true);
     try {
         $schema = Agent::read($bytes, $case['options']);
     } catch (ArchiveRefused $e) {
@@ -52,6 +57,12 @@ it('reads each shared case as written', function (array $case) {
     }
     expect($case)->toHaveKey('sheets');
     expect(array_column($schema['sheets'], 'name'))->toBe($case['sheets']);
+    if (isset($case['cells'])) {
+        expect(array_map(fn ($s) => count($s['cells']), $schema['sheets']))->toBe($case['cells']);
+    }
+    if (isset($case['seconds'])) {
+        expect(microtime(true) - $start)->toBeLessThan($case['seconds']);
+    }
 })->with(fn () => array_map(fn ($c) => [$c], array_column(readOptionCases()['read'], null, 'name')));
 
 it('turns each shared case into rows', function (array $case) {
@@ -72,6 +83,35 @@ it('turns each shared case into rows', function (array $case) {
 it('pins the default limits the ports share', function () {
     expect(ReadLimits::DEFAULTS)->toBe(readOptionCases()['defaultLimits'])
         ->and(ReadLimits::ARCHIVE_DEFAULTS)->toBe(readOptionCases()['defaultArchiveLimits']);
+});
+
+it('raises the limits nobody gave with the archive limits', function () {
+    $resolved = fn (array $limits): array => (fn () => $this->limits)->call(ReadLimits::from($limits));
+    foreach (readOptionCases()['derivedLimits'] as $case) {
+        expect(array_intersect_key($resolved($case['limits']), $case['then']))->toEqual($case['then']);
+    }
+});
+
+it('hides what many merged regions cover in time that grows with the sheet', function () {
+    $cells = $regions = [];
+    for ($i = 1; $i <= 30000; $i++) {
+        $cells['A'.$i] = ['value' => $i];
+        $cells['B'.$i] = ['value' => 'hidden'];
+        $regions[] = ['start' => 'A'.$i, 'end' => 'B'.$i];
+    }
+    $start = microtime(true);
+    $rows = Agent::rows(['name' => 'S', 'cells' => $cells, 'mergedRegions' => $regions]);
+    expect(microtime(true) - $start)->toBeLessThan(5.0)
+        ->and($rows)->toHaveCount(30000)
+        ->and($rows[29999])->toBe([30000]);
+});
+
+it('reads a wide CSV header over many short rows in time that grows with the text', function () {
+    $csv = implode(',', array_map(fn ($i) => 'h'.$i, range(1, 16000)))."\n".str_repeat("1\n", 40000);
+    $start = microtime(true);
+    $schema = Agent::fromCsv($csv);
+    expect(microtime(true) - $start)->toBeLessThan(5.0)
+        ->and($schema['sheets'][0]['rows'])->toHaveCount(40000);
 });
 
 it('is still an ArchiveRefused, so an existing catch keeps catching', function () {

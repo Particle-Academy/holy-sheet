@@ -54,24 +54,35 @@ final class XlsxReader
     public function readArchive(SourceArchive $zip, string $path = '(bytes)', ?string $only = null, ?ReadLimits $limits = null): Workbook
     {
         $limits ??= ReadLimits::from();
-        $sourceKind = OfficeTemplate::kind($zip, $path);
+        $sourceKind = OfficeTemplate::kind($zip, $path, $limits);
+
+        // The parts read more than once: what they hold is there again for a few bytes.
+        $again = [];
+        $read = static function (string $part) use ($zip, $limits, &$again): ?string {
+            $xml = $zip->read($part);
+            if ($xml !== null && $limits->part($part, $xml)) {
+                $again[$part] = true;
+            }
+
+            return $xml;
+        };
 
         $workbookPath = 'xl/workbook.xml';
-        $workbookXml = $zip->read($workbookPath);
+        $workbookXml = $read($workbookPath);
         if ($workbookXml === null) {
             throw new RuntimeException("[holy-sheet] missing xl/workbook.xml in {$path}");
         }
 
-        $workbookRelsXml = $zip->read(RelsParser::relsPathOf($workbookPath));
+        $workbookRelsXml = $read(RelsParser::relsPathOf($workbookPath));
         $workbookRels = is_string($workbookRelsXml) ? RelsParser::parse($workbookRelsXml) : [];
 
         // Styles and shared strings are wherever the workbook's relationships
         // say; the conventional names are only the fallback for a package that
         // declares neither.
-        $stylesXml = self::workbookPart($zip, $workbookRels, $workbookPath, 'styles', 'xl/styles.xml');
+        $stylesXml = self::workbookPart($read, $workbookRels, $workbookPath, 'styles', 'xl/styles.xml');
         $stylesIndex = is_string($stylesXml) ? StylesParser::parse($stylesXml) : [];
 
-        $sharedStringsXml = self::workbookPart($zip, $workbookRels, $workbookPath, 'sharedStrings', 'xl/sharedStrings.xml');
+        $sharedStringsXml = self::workbookPart($read, $workbookRels, $workbookPath, 'sharedStrings', 'xl/sharedStrings.xml');
         $sharedStrings = is_string($sharedStringsXml) ? SharedStringsParser::parse($sharedStringsXml, $limits) : [];
 
         $sheetsXml = PartXml::simple($workbookXml);
@@ -101,6 +112,7 @@ final class XlsxReader
                 }
             }
         }
+        $limits->sheets(count($described));
         $namesBySheet = self::namesBySheet($sheetsXml);
         $date1904 = self::usesDate1904($sheetsXml);
 
@@ -122,29 +134,31 @@ final class XlsxReader
                 }
 
                 $sheetPath = RelsParser::resolve($workbookPath, $sheetRel['Target']);
-                $worksheetXml = self::requirePart($zip, $sheetPath, $workbookPath, $rId);
+                $worksheetXml = self::requirePart($read, $sheetPath, $workbookPath, $rId);
 
                 // The sheet's own rels part sits beside it, named after its
                 // actual part -- not after its position in the tab strip, which
                 // need not match (sheet3.xml can be the first tab).
-                $sheetRelsXml = $zip->read(RelsParser::relsPathOf($sheetPath));
+                $sheetRelsXml = $read(RelsParser::relsPathOf($sheetPath));
                 $sheetRels = is_string($sheetRelsXml) ? RelsParser::parse($sheetRelsXml) : [];
 
                 $comments = [];
                 foreach (RelsParser::byType($sheetRels, '/comments') as $cId => $cr) {
-                    $commentsXml = self::requirePart($zip, RelsParser::resolve($sheetPath, $cr['Target']), $sheetPath, (string) $cId);
-                    $comments = array_replace($comments, CommentsParser::parse($commentsXml));
+                    $commentsXml = self::requirePart($read, RelsParser::resolve($sheetPath, $cr['Target']), $sheetPath, (string) $cId);
+                    foreach (CommentsParser::parse($commentsXml) as $address => $comment) {
+                        $comments[$address] = $comment;
+                    }
                 }
 
-                $sheet = WorksheetParser::parse($worksheetXml, $name, $stylesIndex, $comments, $sharedStrings, $limits, $described, ($namesBySheet[$position] ?? []) + ($namesBySheet[''] ?? []), $date1904);
+                $sheet = WorksheetParser::parse($worksheetXml, $name, $stylesIndex, $comments, $sharedStrings, $limits, $described, $namesBySheet[$position] ?? [], $date1904, $namesBySheet[''] ?? [], isset($again[$sheetPath]));
 
                 // Charts: sheet rels -> drawing -> drawing rels -> chart parts.
                 $charts = [];
                 foreach (RelsParser::byType($sheetRels, '/drawing') as $dId => $dr) {
                     $drawingPath = RelsParser::resolve($sheetPath, $dr['Target']);
-                    $drawingXml = self::requirePart($zip, $drawingPath, $sheetPath, (string) $dId);
+                    $drawingXml = self::requirePart($read, $drawingPath, $sheetPath, (string) $dId);
                     // A drawing with no rels part holds no chart; that is not a missing part.
-                    $drawingRelsXml = $zip->read(RelsParser::relsPathOf($drawingPath));
+                    $drawingRelsXml = $read(RelsParser::relsPathOf($drawingPath));
                     if (! is_string($drawingRelsXml)) {
                         continue;
                     }
@@ -154,7 +168,7 @@ final class XlsxReader
                         if ($chartRel === null || RelsParser::isExternal($chartRel)) {
                             continue;
                         }
-                        $chartXml = self::requirePart($zip, RelsParser::resolve($drawingPath, $chartRel['Target']), $drawingPath, $anchor['rel']);
+                        $chartXml = self::requirePart($read, RelsParser::resolve($drawingPath, $chartRel['Target']), $drawingPath, $anchor['rel']);
                         $chart = ChartParser::chart($chartXml, $name, $anchor['from'], $anchor['to']);
                         if ($chart !== null) {
                             $charts[] = $chart;
@@ -168,7 +182,7 @@ final class XlsxReader
                 // Excel tables: sheet rels -> table parts.
                 $tables = [];
                 foreach (RelsParser::byType($sheetRels, '/table') as $tId => $tr) {
-                    $tableXml = self::requirePart($zip, RelsParser::resolve($sheetPath, $tr['Target']), $sheetPath, (string) $tId);
+                    $tableXml = self::requirePart($read, RelsParser::resolve($sheetPath, $tr['Target']), $sheetPath, (string) $tId);
                     $table = self::parseTable($tableXml);
                     if ($table !== null) {
                         $tables[] = $table;
@@ -188,7 +202,7 @@ final class XlsxReader
             }
         }
 
-        $meta = $this->parseDocProps($zip);
+        $meta = $this->parseDocProps($read('docProps/core.xml'));
 
         // A read narrowed to one sheet is not the workbook, so it names no active sheet.
         $active = $only === null && $sheets !== [] ? self::activeSheet($sheetsXml, $positions, $position) : null;
@@ -296,9 +310,8 @@ final class XlsxReader
     }
 
     /** @return array<string,mixed> */
-    private function parseDocProps(SourceArchive $zip): array
+    private function parseDocProps(?string $coreXml): array
     {
-        $coreXml = $zip->read('docProps/core.xml');
         if ($coreXml === null) return [];
 
         // SimpleXML strips namespaces awkwardly; use children() with namespace URI for safety.
@@ -320,10 +333,12 @@ final class XlsxReader
     /**
      * A part a relationship points at. Missing, it raises: a part skipped
      * silently is how a workbook read as having no sheets and no error.
+     *
+     * @param  \Closure(string):?string  $read
      */
-    private static function requirePart(SourceArchive $zip, string $part, string $source, string $relId): string
+    private static function requirePart(\Closure $read, string $part, string $source, string $relId): string
     {
-        $xml = $zip->read($part);
+        $xml = $read($part);
         if ($xml === null) {
             throw new MissingPartException($part, $source, $relId);
         }
@@ -337,16 +352,17 @@ final class XlsxReader
      * conventional `$fallback` when the workbook declares no such relationship.
      * A declared part that is missing raises.
      *
+     * @param  \Closure(string):?string  $read
      * @param  array<string,array{Target:string,Type:string,TargetMode:string}>  $workbookRels
      */
-    private static function workbookPart(SourceArchive $zip, array $workbookRels, string $workbookPath, string $type, string $fallback): ?string
+    private static function workbookPart(\Closure $read, array $workbookRels, string $workbookPath, string $type, string $fallback): ?string
     {
         foreach ($workbookRels as $id => $rel) {
             if (! RelsParser::isExternal($rel) && str_ends_with($rel['Type'], '/'.$type)) {
-                return self::requirePart($zip, RelsParser::resolve($workbookPath, $rel['Target']), $workbookPath, (string) $id);
+                return self::requirePart($read, RelsParser::resolve($workbookPath, $rel['Target']), $workbookPath, (string) $id);
             }
         }
 
-        return $zip->read($fallback);
+        return $read($fallback);
     }
 }

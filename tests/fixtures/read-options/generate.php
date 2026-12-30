@@ -156,4 +156,125 @@ zipParts($dir.'/grid.ods', [
         .'</manifest:manifest>',
 ], true);
 
+/**
+ * @param  string  $body  what is inside office:spreadsheet
+ * @return array<string,string>
+ */
+function odsParts(string $body, string $styles = ''): array
+{
+    return [
+        'mimetype' => 'application/vnd.oasis.opendocument.spreadsheet',
+        'content.xml' => '<?xml version="1.0" encoding="UTF-8"?>'
+            .'<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"'
+            .' xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"'
+            .' xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"'
+            .' xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0"'
+            .' xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.3">'
+            .'<office:automatic-styles>'.$styles.'</office:automatic-styles>'
+            .'<office:body><office:spreadsheet>'.$body.'</office:spreadsheet></office:body></office:document-content>',
+    ];
+}
+
+function odsTable(string $rows): string
+{
+    return '<table:table table:name="T">'.$rows.'</table:table>';
+}
+
+$one = '<sheetData><row r="1"><c r="A1"><v>1</v></c></row></sheetData>';
+$number = '<table:table-cell office:value-type="float" office:value="1"><text:p>1</text:p></table:table-cell>';
+
+// --- What a file can multiply ------------------------------------------------
+
+// One element each, for 1,200 merged regions and for 17 thousand million.
+$span = static fn (int $rows, int $columns): string => odsTable('<table:table-row table:number-rows-repeated="'.$rows.'">'
+    .'<table:table-cell table:number-columns-repeated="'.$columns.'" table:number-columns-spanned="2" table:number-rows-spanned="2"/></table:table-row>');
+zipParts($dir.'/empty-spans.ods', odsParts($span(40, 30)), true);
+zipParts($dir.'/empty-spans-full.ods', odsParts($span(1048576, 16384)), true);
+
+// One number repeated: 1,000,000 cells from one element; then 249,999 copies
+// from one element and 1 or 2 more from a second, which makes exactly the
+// default maxRepeatedCells and one more than it.
+$repeated = static fn (int $rows, int $columns): string => '<table:table-row table:number-rows-repeated="'.$rows.'">'
+    .str_replace('<table:table-cell', '<table:table-cell table:number-columns-repeated="'.$columns.'"', $number).'</table:table-row>';
+zipParts($dir.'/repeated-million.ods', odsParts(odsTable($repeated(1000, 1000))), true);
+zipParts($dir.'/repeated-250000.ods', odsParts(odsTable($repeated(250, 1000).$repeated(1, 2))), true);
+zipParts($dir.'/repeated-250001.ods', odsParts(odsTable($repeated(250, 1000).$repeated(1, 3))), true);
+
+// Four bytes of text in 100 cells: 99 copies.
+zipParts($dir.'/repeated-text.ods', odsParts(odsTable('<table:table-row table:number-rows-repeated="10">'
+    .'<table:table-cell table:number-columns-repeated="10" office:value-type="string"><text:p>abcd</text:p></table:table-cell></table:table-row>')), true);
+
+$spaces = static fn (string $count): string => '<table:table-cell office:value-type="string"><text:p>a<text:s text:c="'.$count.'"/>b</text:p></table:table-cell>';
+zipParts($dir.'/spaces.ods', odsParts(odsTable('<table:table-row>'.$spaces('500').$spaces('500').'</table:table-row>')), true);
+zipParts($dir.'/spaces-huge.ods', odsParts(odsTable('<table:table-row>'.$spaces('99999999999999999999').'</table:table-row>')), true);
+
+// What LibreOffice writes after the last cell and the last row.
+zipParts($dir.'/padding.ods', odsParts(odsTable('<table:table-row>'.$number.'<table:table-cell table:number-columns-repeated="16383"/></table:table-row>'
+    .'<table:table-row table:number-rows-repeated="1048575"><table:table-cell table:number-columns-repeated="16384"/></table:table-row>')), true);
+
+zipParts($dir.'/merges.xlsx', xlsx([['name' => 'M', 'xml' => $one.'<mergeCells count="3">'.str_repeat('<mergeCell ref="A1:B2"/>', 3).'</mergeCells>']]));
+zipParts($dir.'/column-definitions.xlsx', xlsx([['name' => 'C', 'xml' => '<cols>'.str_repeat('<col min="1" max="5" width="9" customWidth="1"/>', 3).'</cols>'.$one]]));
+
+// A string of six bytes and five characters, in four cells.
+zipParts($dir.'/shared-text.xlsx', xlsx(
+    [['name' => 'S', 'xml' => '<sheetData><row r="1">'.implode('', array_map(static fn (string $c): string => '<c r="'.$c.'1" t="s"><v>0</v></c>', ['A', 'B', 'C', 'D'])).'</row></sheetData>']],
+    '<sst xmlns="'.MAIN.'"><si><t>h'."\u{F6}".'her</t></si></sst>',
+));
+
+// Three sheets, all naming the one part, which holds two cells.
+$same = xlsx([['name' => 'One', 'xml' => '<sheetData><row r="1"><c r="A1"><v>1</v></c><c r="B1"><v>2</v></c></row></sheetData>']]);
+$same['xl/workbook.xml'] = str_replace('</sheets>', '<sheet name="Two" sheetId="2" r:id="rId1"/><sheet name="Three" sheetId="3" r:id="rId1"/></sheets>', $same['xl/workbook.xml']);
+zipParts($dir.'/same-part.xlsx', $same);
+
+// 206 elements, 200 of them nothing the reader uses; then 200 after the root's
+// end, which a parser goes through as well; then one element with 299
+// attributes and a namespace declaration.
+zipParts($dir.'/unused-elements.xlsx', xlsx([['name' => 'U', 'xml' => $one.'<extLst>'.str_repeat('<x/>', 200).'</extLst>']]));
+$after = xlsx([['name' => 'U', 'xml' => $one]]);
+$after['xl/worksheets/sheet1.xml'] .= str_repeat('<x/>', 200);
+zipParts($dir.'/elements-after-the-root.xlsx', $after);
+$attributes = '';
+for ($i = 1; $i < 300; $i++) {
+    $attributes .= ' a'.$i.'="'.$i.'"';
+}
+zipParts($dir.'/many-attributes.xlsx', xlsx([['name' => 'A', 'xml' => $one.'<x xmlns:q="u"'.$attributes.'/>']]));
+
+// Elements inside each other: libxml calls more than 257 malformed, so every port does.
+foreach ([100, 1000] as $depth) {
+    zipParts($dir.'/nested-'.$depth.'.xlsx', xlsx([['name' => 'N', 'xml' => $one.str_repeat('<x>', $depth).str_repeat('</x>', $depth)]]));
+}
+
+// --- Work that has to grow with the file, not with its square -----------------
+
+$whole = '<col min="1" max="16384" width="9" customWidth="1"/>';
+zipParts($dir.'/slow-column-definitions.xlsx', xlsx([['name' => 'C', 'xml' => '<cols>'.str_repeat($whole, 16000).'</cols>'.$one]]));
+zipParts($dir.'/slow-hidden-columns.xlsx', xlsx([['name' => 'C', 'xml' => '<cols>'.str_repeat('<col min="1" max="16384" hidden="1"/>', 16000).'</cols>'
+    .'<sheetData><row r="1"><c r="A1"><v>1</v></c><c r="XFD1"><v>1</v></c></row></sheetData>']]));
+zipParts($dir.'/slow-attribute-run.xlsx', xlsx([['name' => 'A', 'xml' => $one.'<x '.str_repeat('x', 100000).'/>']]));
+$declared = '';
+for ($i = 0; $i < 10000; $i++) {
+    $declared .= ($i % 250 === 0 ? ($i > 0 ? '>' : '').'<x' : '').' xmlns:p'.$i.'="u"';
+}
+zipParts($dir.'/slow-namespaces.ods', odsParts(odsTable('<table:table-row>'.$number.'</table:table-row>').$declared.'>'.str_repeat('<y xmlns:q="v"/>', 4000).str_repeat('</x>', 40)), true);
+$formats = xlsx([['name' => 'F', 'xml' => $one]]);
+$formats['xl/_rels/workbook.xml.rels'] = str_replace('</Relationships>', '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>', $formats['xl/_rels/workbook.xml.rels']);
+$formats['xl/styles.xml'] = XML_HEAD.'<styleSheet xmlns="'.MAIN.'"><numFmts><numFmt numFmtId="200" formatCode="'.str_repeat('0', 200000).'"/></numFmts>'
+    .'<cellXfs>'.str_repeat('<xf numFmtId="200"/>', 2000).'</cellXfs></styleSheet>';
+zipParts($dir.'/slow-number-format.xlsx', $formats);
+
+$style = static fn (string $name, string $more = ''): string => '<style:style style:name="'.$name.'" style:family="table-cell"'.$more.'/>';
+zipParts($dir.'/slow-column-styles.ods', odsParts(odsTable(str_repeat('<table:table-column table:default-cell-style-name="s"/>', 16000)
+    .'<table:table-row table:number-rows-repeated="15">'.str_replace('<table:table-cell', '<table:table-cell table:number-columns-repeated="16384"', $number).'</table:table-row>'), $style('s')), true);
+$chain = $cells = '';
+for ($i = 0; $i < 4500; $i++) {
+    $chain .= $style('s'.$i, ' style:parent-style-name="s'.($i + 1).'"');
+    $cells .= '<table:table-cell table:style-name="s'.$i.'" office:value-type="float" office:value="1"/>';
+}
+zipParts($dir.'/slow-style-chain.ods', odsParts(odsTable('<table:table-row>'.$cells.'</table:table-row>'), $chain), true);
+$maps = $style('s', ' style:data-style-name="d0"');
+for ($i = 0; $i < 6; $i++) {
+    $maps .= '<number:number-style style:name="d'.$i.'">'.str_repeat('<style:map style:condition="value()&gt;=0" style:apply-style-name="d'.($i + 1).'"/>', 25).'</number:number-style>';
+}
+zipParts($dir.'/slow-style-maps.ods', odsParts(odsTable('<table:table-row><table:table-cell table:style-name="s" office:value-type="float" office:value="1"/></table:table-row>'), $maps), true);
+
 echo "wrote the read-option fixtures to {$dir}\n";

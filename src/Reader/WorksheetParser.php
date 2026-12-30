@@ -29,19 +29,21 @@ final class WorksheetParser
      * @param  array<string,CellComment>  $comments
      * @param  list<string>  $sharedStrings
      * @param  list<string>  $sheetNames  every sheet being read, for a list held on another one
-     * @param  array<string,string>  $definedNames  what a name means on this sheet, by its lower-cased name
+     * @param  array<string,string>  $definedNames  what a name of this sheet's own means, by its lower-cased name
+     * @param  array<string,string>  $workbookNames  the same for the whole workbook, where the sheet has no such name
+     * @param  bool  $again  another sheet was read from this same part, so that these cells are copies
      */
-    public static function parse(string $worksheetXml, string $name, array $stylesIndex, array $comments = [], array $sharedStrings = [], ?ReadLimits $limits = null, array $sheetNames = [], array $definedNames = [], bool $date1904 = false): Sheet
+    public static function parse(string $worksheetXml, string $name, array $stylesIndex, array $comments = [], array $sharedStrings = [], ?ReadLimits $limits = null, array $sheetNames = [], array $definedNames = [], bool $date1904 = false, array $workbookNames = [], bool $again = false): Sheet
     {
         // Counted while streaming, BEFORE the parse builds the tree: a limit
         // checked on the parsed part would come after libxml spent the memory.
-        $limits?->worksheetPart($worksheetXml);
+        $limits?->worksheetPart($worksheetXml, $again);
         $xml = PartXml::simple($worksheetXml);
         if ($xml === false) {
             return new Sheet(name: $name);
         }
 
-        $cells = self::parseCells($xml, $stylesIndex, $comments, $sharedStrings);
+        $cells = self::parseCells($xml, $stylesIndex, $comments, $sharedStrings, $limits);
         $merges = self::parseMerges($xml);
         $columnWidths = self::parseColumnWidths($xml);
         [$frozenRows, $frozenCols] = self::parseFrozen($xml);
@@ -65,7 +67,7 @@ final class WorksheetParser
         return $sheet->with([
             'hiddenRows' => self::parseHiddenRows($xml, $maxRow),
             'hiddenColumns' => self::parseHiddenColumns($xml, $maxCol),
-            'dataValidations' => DataValidationsParser::parse($xml, $name, $sheetNames ?: [$name], $definedNames, $date1904, $limits),
+            'dataValidations' => DataValidationsParser::parse($xml, $name, $sheetNames ?: [$name], $definedNames, $date1904, $limits, $workbookNames),
         ]);
     }
 
@@ -90,9 +92,9 @@ final class WorksheetParser
     /** @return list<int>  0-based, ascending */
     private static function parseHiddenColumns(SimpleXMLElement $xml, int $maxCol): array
     {
-        $out = [];
+        $ranges = [];
         if (!isset($xml->cols) || !$xml->cols->col) {
-            return $out;
+            return [];
         }
         foreach ($xml->cols->col as $col) {
             if (!in_array((string) $col['hidden'], ['1', 'true'], true)) {
@@ -100,13 +102,21 @@ final class WorksheetParser
             }
             $min = max(1, (int) $col['min']);
             $max = min((int) $col['max'], $maxCol + 1);
-            for ($i = $min; $i <= $max; $i++) {
-                $out[$i - 1] = $i - 1;
-            }
+            if ($min <= $max) $ranges[] = [$min, $max];
         }
-        ksort($out);
 
-        return array_values($out);
+        // Each column once, however many definitions cover it.
+        sort($ranges);
+        $out = [];
+        $next = 1;
+        foreach ($ranges as [$min, $max]) {
+            for ($i = max($min, $next); $i <= $max; $i++) {
+                $out[] = $i - 1;
+            }
+            $next = max($next, $max + 1);
+        }
+
+        return $out;
     }
 
     /**
@@ -205,7 +215,7 @@ final class WorksheetParser
      * @param  list<string>  $sharedStrings
      * @return array<string,Cell>
      */
-    private static function parseCells(SimpleXMLElement $xml, array $stylesIndex, array $comments, array $sharedStrings): array
+    private static function parseCells(SimpleXMLElement $xml, array $stylesIndex, array $comments, array $sharedStrings, ?ReadLimits $limits): array
     {
         $cells = [];
         if (!isset($xml->sheetData) || !$xml->sheetData->row) return $cells;
@@ -234,6 +244,8 @@ final class WorksheetParser
                 } elseif ($type === 's' && isset($c->v)) {
                     $idx = (int) (string) $c->v;
                     $value = $sharedStrings[$idx] ?? '';
+                    // Text the file has once and every one of these cells has again.
+                    if ($value !== '') $limits?->repeatedText(strlen($value));
                 } elseif (isset($c->v)) {
                     $value = self::coerceValue((string) $c->v, $type);
                 }
@@ -285,21 +297,65 @@ final class WorksheetParser
     /** @return array<int,float>  0-based column index → pixels */
     private static function parseColumnWidths(SimpleXMLElement $xml): array
     {
-        $out = [];
+        $given = [];
         if (isset($xml->cols) && $xml->cols->col) {
             foreach ($xml->cols->col as $col) {
                 if (!isset($col['customWidth'])) continue;
-                $min = (int) $col['min'];
+                $min = max(0, (int) $col['min']);
                 $max = (int) $col['max'];
                 $excelWidth = (float) $col['width'];
                 // Inverse of (px - 5) / 7
                 $px = ($excelWidth * 7) + 5;
-                for ($i = $min; $i <= $max; $i++) {
-                    $out[$i - 1] = round($px);
-                }
+                if ($min <= $max) $given[] = [$min, $max, round($px)];
             }
         }
+
+        // Definitions may cover the same columns, and the last one counts. Each
+        // column is still written once: a first pass puts the columns in the
+        // order they are first named in, a second, from the end, gives each its
+        // width.
+        $out = [];
+        self::eachOnce($given, function (int $column) use (&$out): void {
+            $out[$column - 1] = 0.0;
+        });
+        self::eachOnce(array_reverse($given), function (int $column, float $width) use (&$out): void {
+            $out[$column - 1] = $width;
+        });
+
         return $out;
+    }
+
+    /**
+     * Each number the ranges cover, once, with the value of the first range
+     * that covers it.
+     *
+     * @param  list<array{0:int,1:int,2:float}>  $ranges
+     * @param  callable(int, float):void  $visit
+     */
+    private static function eachOnce(array $ranges, callable $visit): void
+    {
+        // For a number already visited, one at or before the next that is not.
+        $after = [];
+        foreach ($ranges as [$min, $max, $value]) {
+            for ($n = self::unvisited($after, $min); $n <= $max; $n = self::unvisited($after, $n)) {
+                $visit($n, $value);
+                $after[$n] = $n + 1;
+            }
+        }
+    }
+
+    /** @param  array<int,int>  $after */
+    private static function unvisited(array &$after, int $from): int
+    {
+        for ($n = $from; isset($after[$n]); $n = $after[$n]);
+        // What was stepped over now points straight here.
+        while ($from !== $n) {
+            $next = $after[$from];
+            $after[$from] = $n;
+            $from = $next;
+        }
+
+        return $n;
     }
 
     /** @return array{0:int,1:int}  [frozenRows, frozenCols] */

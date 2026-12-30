@@ -22,11 +22,31 @@ use HolySheet\Workbook\CellAddress;
  * - `maxCells`: the whole workbook, counted sheet by sheet.
  * - `maxSharedStrings`: entries in xl/sharedStrings.xml.
  * - `maxDataValidations`: the whole workbook, every range a data validation covers.
+ * - `maxRepeatedCells`: the whole workbook, the cells a file repeats instead of
+ *   storing: ODS repeat counts, and a sheet part a second `<sheet>` names too.
+ *   They count toward `maxCells` as well. A stored cell costs its writer bytes,
+ *   so the byte limits bound it; a repeated one costs nothing.
+ * - `maxRepeatedTextBytes`: the whole workbook, the bytes (UTF-8) of text cells
+ *   share or repeat, once for every cell that has it: shared strings, the text
+ *   of repeated ODS cells, and the spaces an ODS `text:s` stands for.
+ * - `maxMergedRegions`: the whole workbook, a repeated ODS span once for each repeat.
+ * - `maxColumnDefinitions`: per sheet, its `<col>` elements.
+ * - `maxSheets`: the sheets the read is asked for.
+ * - `maxElements`: per part, its XML elements, used or not: each becomes a node.
+ * - `maxAttributes`: per XML element. libxml compares each attribute with all
+ *   before it, so 100,000 of them on one element ran for minutes.
  *
- * Every check runs before the thing it bounds is built: a worksheet is counted
- * from its parsed part before one Cell exists, the shared-strings table before
- * one string is rendered, an ODS repeat before it is expanded. A refusal is a
- * `ReadLimitExceeded` naming the limit, its value and the count.
+ * Every check runs before the thing it bounds is built: a part's elements are
+ * counted before it is parsed, a worksheet from its text before one Cell
+ * exists, the shared-strings table before one string is rendered, an ODS repeat
+ * before it is expanded. A refusal is a `ReadLimitExceeded` naming the limit,
+ * its value and the count.
+ *
+ * Why these defaults: a cell takes some 500 to 700 bytes once read, in every
+ * port, so `maxCells` keeps the cells of a read under 4 GB, and
+ * `maxRepeatedCells` those a tiny file can ask for under some 200 MB. Four defaults
+ * are at least a share of an archive limit, see from(), so an app that raised the
+ * byte limits for a big workbook has raised these.
  *
  * Since 2.14.0 the same `limits` option also carries the archive guard's five
  * limits (ARCHIVE_DEFAULTS), so every limit a read enforces is one setting:
@@ -43,10 +63,23 @@ final class ReadLimits
     public const DEFAULTS = [
         'maxRows' => 1048576,
         'maxColumns' => 16384,
-        'maxCells' => 20000000,
+        'maxCells' => 5368709,
         'maxSharedStrings' => 20000000,
         'maxDataValidations' => 100000,
+        'maxRepeatedCells' => 250000,
+        'maxRepeatedTextBytes' => 268435456,
+        'maxMergedRegions' => 100000,
+        'maxColumnDefinitions' => 16384,
+        'maxSheets' => 10000,
+        'maxElements' => 8388608,
+        'maxAttributes' => 256,
     ];
+
+    /** The most `maxCells` grows to by itself. An app can still set more. */
+    public const MOST_CELLS = 20000000;
+
+    /** What a part used again counts for at least, so that tiny ones are bounded too. */
+    private const LEAST_REUSED_BYTES = 4096;
 
     /**
      * The archive guard's limits, which the same `limits` option sets (since
@@ -59,6 +92,17 @@ final class ReadLimits
 
     private int $validations = 0;
 
+    private int $repeatedCells = 0;
+
+    private int $textBytes = 0;
+
+    private int $merges = 0;
+
+    private int $reusedBytes = 0;
+
+    /** @var array<string,true> the parts read so far, by name */
+    private array $partsRead = [];
+
     /** @var array<string,int> column letters => index, bounded so a hostile part cannot grow it */
     private array $letterCache = [];
 
@@ -69,10 +113,17 @@ final class ReadLimits
     private function __construct(private readonly array $limits, private readonly array $archive) {}
 
     /**
-     * Any of the ten limits, by name. A read limit that is not a positive
+     * Any of the limits, by name. A read limit that is not a positive
      * integer, or a name that is no limit, is `ArchiveRefused('read_limits')`;
      * a bad archive limit is `ArchiveRefused('archive_limits')`. The message
      * names the setting. Every key is checked before anything is opened.
+     *
+     * A limit that is not given has its default, and four defaults are at least
+     * a share of an archive limit: `maxCells` one for 50 bytes of
+     * `maxExpandedBytes` (to 20,000,000), `maxRepeatedTextBytes` all of it,
+     * `maxElements` one for 8 bytes of `maxPartBytes`. No ordinary file is that
+     * dense, so these stop a crafted one without asking an app that raised the
+     * byte limits for more. `maxColumnDefinitions` is at least `maxColumns`.
      *
      * @param  array<mixed>  $limits
      */
@@ -91,7 +142,21 @@ final class ReadLimits
             $read[$key] = $value;
         }
 
-        return new self($read + self::DEFAULTS, SourceArchive::resolveLimits($archive));
+        $bytes = SourceArchive::resolveLimits($archive);
+        $least = [
+            'maxCells' => min(self::MOST_CELLS, intdiv($bytes['maxExpandedBytes'], 50)),
+            'maxRepeatedTextBytes' => $bytes['maxExpandedBytes'],
+            'maxElements' => intdiv($bytes['maxPartBytes'], 8),
+            'maxColumnDefinitions' => $read['maxColumns'] ?? 0,
+        ];
+        $resolved = $read + self::DEFAULTS;
+        foreach ($least as $key => $value) {
+            if (! isset($read[$key])) {
+                $resolved[$key] = max($resolved[$key], $value);
+            }
+        }
+
+        return new self($resolved, $bytes);
     }
 
     public function max(string $limit): int
@@ -115,6 +180,67 @@ final class ReadLimits
     {
         $this->validations += $ranges;
         self::check('maxDataValidations', $this->limits['maxDataValidations'], $this->validations);
+    }
+
+    /** The sheets a read is about to build. */
+    public function sheets(int $count): void
+    {
+        self::check('maxSheets', $this->limits['maxSheets'], $count);
+    }
+
+    /** Merged regions about to be built. */
+    public function mergedRegions(int $count): void
+    {
+        $this->merges += $count;
+        self::check('maxMergedRegions', $this->limits['maxMergedRegions'], $this->merges);
+    }
+
+    /** Cells about to be built that the file does not store one by one; `sheet()` counts them too. */
+    public function repeatedCells(int $count): void
+    {
+        $this->repeatedCells += $count;
+        self::check('maxRepeatedCells', $this->limits['maxRepeatedCells'], $this->repeatedCells);
+    }
+
+    /** Bytes of text (UTF-8) one more use of a shared or repeated text comes to, before it is made. */
+    public function repeatedText(int $bytes): void
+    {
+        $this->textBytes += $bytes;
+        self::check('maxRepeatedTextBytes', $this->limits['maxRepeatedTextBytes'], $this->textBytes);
+    }
+
+    /**
+     * One part of the package, BEFORE it is parsed. Refuses more elements, or
+     * more attributes on one element, than the limits allow: every element of a
+     * part becomes a node, used or not. A part read a second time (many sheets
+     * may name one part) costs its bytes again, and those count against
+     * `maxExpandedBytes` as the first reading's did. True when it was read before.
+     */
+    public function part(string $name, string $xml): bool
+    {
+        if (isset($this->partsRead[$name])) {
+            $this->reusedBytes += max(strlen($xml), self::LEAST_REUSED_BYTES);
+            if ($this->reusedBytes > $this->archive['maxExpandedBytes']) {
+                throw ArchiveRefused::overLimit('maxExpandedBytes', $this->archive['maxExpandedBytes'], $this->reusedBytes);
+            }
+
+            return true;
+        }
+        $this->partsRead[$name] = true;
+        $this->elements($xml);
+
+        return false;
+    }
+
+    /** The elements of one part and the attributes of each, against the limits, before it is parsed. */
+    public function elements(string $xml): void
+    {
+        PartXml::count(
+            $xml,
+            $this->limits['maxElements'],
+            $this->limits['maxAttributes'],
+            fn (string $limit, int $count) => self::check($limit, $this->limits[$limit], $count),
+        );
     }
 
     /** One sheet's extent and cell count, in the order the checks are made: rows, columns, cells. */
@@ -141,13 +267,13 @@ final class ReadLimits
      * part that turns out malformed is counted up to the error, so a limit
      * still refuses it.
      */
-    public function worksheetPart(string $xml): void
+    public function worksheetPart(string $xml, bool $again = false): void
     {
-        $rows = $columns = $cells = 0;
-        $seenCols = $seenSheetData = false;
-        $in = null;      // 'cols' | 'sheetData' | null: the depth-1 element we are inside
+        $rows = $columns = $cells = $definitions = $merges = 0;
+        $seenCols = $seenSheetData = $seenMerges = false;
+        $in = null;      // 'cols' | 'sheetData' | 'mergeCells' | null: the depth-1 element we are inside
         $inRow = false;
-        $visit = function (int $depth, string $prefix, string $name, \XMLReader|array $attrs) use (&$rows, &$columns, &$cells, &$seenCols, &$seenSheetData, &$in, &$inRow): void {
+        $visit = function (int $depth, string $prefix, string $name, \XMLReader|array $attrs) use (&$rows, &$columns, &$cells, &$definitions, &$merges, &$seenCols, &$seenSheetData, &$seenMerges, &$in, &$inRow): void {
             $mine = $prefix === '';
             if ($depth === 1) {
                 $in = null;
@@ -155,6 +281,8 @@ final class ReadLimits
                     [$in, $seenCols] = ['cols', true];
                 } elseif ($mine && $name === 'sheetData' && ! $seenSheetData) {
                     [$in, $seenSheetData] = ['sheetData', true];
+                } elseif ($mine && $name === 'mergeCells' && ! $seenMerges) {
+                    [$in, $seenMerges] = ['mergeCells', true];
                 }
 
                 return;
@@ -162,10 +290,13 @@ final class ReadLimits
             if ($depth === 2) {
                 $inRow = false;
                 if ($in === 'cols' && $mine && $name === 'col') {
+                    $definitions++;
                     $columns = max($columns, self::number(self::attribute($attrs, 'max')));
                 } elseif ($in === 'sheetData' && $mine && $name === 'row') {
                     $rows = max($rows, self::number(self::attribute($attrs, 'r')));
                     $inRow = true;
+                } elseif ($in === 'mergeCells' && $mine && $name === 'mergeCell') {
+                    $merges++;
                 }
 
                 return;
@@ -182,12 +313,17 @@ final class ReadLimits
         if (! PartXml::stream($xml, 3, $visit)) {
             // Malformed: what XMLReader delivered depends on the libxml version
             // (PartXml::scanTags says why), so count again without it.
-            $rows = $columns = $cells = 0;
-            $seenCols = $seenSheetData = $inRow = false;
+            $rows = $columns = $cells = $definitions = $merges = 0;
+            $seenCols = $seenSheetData = $seenMerges = $inRow = false;
             $in = null;
             PartXml::scanTags($xml, 3, $visit);
         }
         $this->sheet($rows, $columns, $cells);
+        if ($again) {
+            $this->repeatedCells($cells);
+        }
+        self::check('maxColumnDefinitions', $this->limits['maxColumnDefinitions'], $definitions);
+        $this->mergedRegions($merges);
     }
 
     /** @param  \XMLReader|array<string,string>  $attrs */

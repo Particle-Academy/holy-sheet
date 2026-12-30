@@ -36,7 +36,7 @@ declare(strict_types=1);
  * copies being out of sync — a worse failure than the one being prevented,
  * because it teaches people to distrust the test.
  */
-const SHARED_SCHEMA_SHA256 = '55d70d99f722d1d11ed3142f17b808554ae8b6eec518853853e24b4700364ca4';
+const SHARED_SCHEMA_SHA256 = 'f5dab2455ce57efc5feba948d614d41875d8164903bd68c0ca464a26b6dbb53f';
 
 function schemaPath(): string
 {

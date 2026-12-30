@@ -72,7 +72,7 @@ it('reads a built-in number format', function (array $case) {
     $bytes = (string) file_get_contents($path);
     unlink($path);
 
-    expect($count)->toBe(1)->and(roundTripCell($bytes))->toEqual(['value' => 1234.5, 'format' => $case['format']]);
+    expect($count)->toBe(1)->and(roundTripCell($bytes))->toEqual(['value' => $case['value'] ?? 1234.5, 'format' => $case['format']]);
 })->with(roundTripCases('builtin'));
 
 it('does not take an unbounded number of decimal places from an .ods', function () {

@@ -7,6 +7,7 @@ namespace HolySheet\Reader;
 use HolySheet\Archive\PartXml;
 use HolySheet\Reader\Format\NumFmtParser;
 use HolySheet\Workbook\CellFormat;
+use HolySheet\Writer\Format\NumFmtBuilder;
 use SimpleXMLElement;
 
 /**
@@ -65,6 +66,15 @@ final class StylesParser
                 if ($foreign !== null) {
                     $currency = NumFmtParser::currencyOf($foreign);
                     if ($currency !== null) $numFmtParsed = ['currency' => $currency];
+                }
+                // A date keeps the layout it has in the file.
+                $date = $numFmtParsed['displayFormat'] ?? '';
+                if (isset(NumFmtBuilder::DATE_CODES[$date])) {
+                    if (!isset($numFmts[$numFmtId]) && isset(CellFormat::LOCALE_DATES[$numFmtId])) {
+                        $numFmtParsed['builtinFormat'] = $numFmtId;
+                    } elseif ($customCode !== NumFmtBuilder::DATE_CODES[$date] && strlen((string) $customCode) <= 255) {
+                        $foreign = $customCode;
+                    }
                 }
 
                 if ($xfs === [] && $font === null && $fill === null && $border === null && !$numFmtParsed && $foreign === null && $align === null) {
@@ -173,6 +183,7 @@ final class StylesParser
             borderRightStyle: $border['styles']['right'] ?? null,
             borderBottomStyle: $border['styles']['bottom'] ?? null,
             borderLeftStyle: $border['styles']['left'] ?? null,
+            builtinFormat: $numFmt['builtinFormat'] ?? null,
         );
     }
 

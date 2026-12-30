@@ -965,9 +965,10 @@
   {
    "code": "[$-409]d mmm yyyy",
    "format": {
-    "displayFormat": "date"
+    "displayFormat": "date",
+    "formatCode": "[$-409]d mmm yyyy"
    },
-   "rewrites": "yyyy-mm-dd"
+   "rewrites": "[$-409]d mmm yyyy"
   },
   {
    "code": "[$$]#,##0.00",

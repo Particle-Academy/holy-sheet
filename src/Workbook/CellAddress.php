@@ -50,9 +50,11 @@ final class CellAddress
      */
     public static function parse(string $address): ?array
     {
-        if (preg_match('/^([A-Z]+)(\d+)$/', strtoupper(trim($address)), $m) !== 1) {
+        $address = trim($address);
+        // No sheet has an address this long, and a file can hold one of any length.
+        if (strlen($address) > 40 || preg_match('/^([A-Z]+)(\d+)$/', strtoupper($address), $m) !== 1) {
             return null;
         }
-        return [self::index($m[1]), (int) $m[2]];
+        return strlen($m[1]) > 12 ? null : [self::index($m[1]), (int) $m[2]];
     }
 }

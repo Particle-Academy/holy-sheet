@@ -336,6 +336,12 @@ final class Validator
                 if (is_array($cell) && is_array($cell['format'] ?? null)) {
                     $errors = array_merge($errors, $this->validateBorders($cell['format'], "{$path}.cells.{$address}.format"));
                 }
+                if (is_array($cell) && is_array($cell['format'] ?? null) && array_key_exists('builtinFormat', $cell['format'])
+                    && !(is_int($cell['format']['builtinFormat']) && isset(CellFormat::LOCALE_DATES[$cell['format']['builtinFormat']]))) {
+                    $id = $cell['format']['builtinFormat'];
+                    $errors[] = $this->error("{$path}.cells.{$address}.format.builtinFormat", '14 or 22', $this->typeOf($id), $id,
+                        'A date in the layout of whoever opens the file: 14 with displayFormat "date", 22 with "datetime". For a layout of your own, use formatCode.');
+                }
                 if (!is_array($cell) || !is_array($cell['format'] ?? null) || !array_key_exists('formatCode', $cell['format'])) {
                     continue;
                 }

@@ -884,6 +884,146 @@
           "displayFormat": "text"
         }
       }
+    },
+    {
+      "what": "a date in its own layout",
+      "cell": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date",
+          "formatCode": "dd/mm/yyyy"
+        }
+      },
+      "reads": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date",
+          "formatCode": "dd/mm/yyyy"
+        }
+      }
+    },
+    {
+      "what": "a date and time in its own layout",
+      "cell": {
+        "value": "2024-05-05T18:00:00Z",
+        "format": {
+          "displayFormat": "datetime",
+          "formatCode": "d mmm yyyy, h:mm"
+        }
+      },
+      "reads": {
+        "value": "2024-05-05T18:00:00Z",
+        "format": {
+          "displayFormat": "datetime",
+          "formatCode": "d mmm yyyy, h:mm"
+        }
+      }
+    },
+    {
+      "what": "a date in the reader's own layout",
+      "cell": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date",
+          "builtinFormat": 14
+        }
+      },
+      "reads": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date",
+          "builtinFormat": 14
+        }
+      }
+    },
+    {
+      "what": "a date and time in the reader's own layout",
+      "cell": {
+        "value": "2024-05-05T18:00:00Z",
+        "format": {
+          "displayFormat": "datetime",
+          "builtinFormat": 22
+        }
+      },
+      "reads": {
+        "value": "2024-05-05T18:00:00Z",
+        "format": {
+          "displayFormat": "datetime",
+          "builtinFormat": 22
+        }
+      }
+    },
+    {
+      "what": "a layout of its own beside a built-in one",
+      "cell": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date",
+          "formatCode": "dd/mm/yyyy",
+          "builtinFormat": 14
+        }
+      },
+      "reads": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date",
+          "formatCode": "dd/mm/yyyy"
+        }
+      },
+      "why": "A cell has one number format, and the code is the more exact."
+    },
+    {
+      "what": "a date with the code of a number",
+      "cell": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date",
+          "formatCode": "0.00"
+        }
+      },
+      "reads": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date"
+        }
+      },
+      "why": "The code is not a date layout, so displayFormat stands."
+    },
+    {
+      "what": "a date with the code of a time",
+      "cell": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date",
+          "formatCode": "dd/mm/yyyy hh:mm"
+        }
+      },
+      "reads": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date"
+        }
+      },
+      "why": "The code is for a date and time, so displayFormat stands."
+    },
+    {
+      "what": "a number with the reader's own date layout",
+      "cell": {
+        "value": 5,
+        "format": {
+          "displayFormat": "number",
+          "decimals": 0,
+          "builtinFormat": 14
+        }
+      },
+      "reads": {
+        "value": 5,
+        "format": {
+          "displayFormat": "number",
+          "decimals": 0
+        }
+      },
+      "why": "It is for a date."
     }
   ],
   "sheets": [
@@ -1038,8 +1178,18 @@
           }
         ]
       },
-      "reads": {},
-      "why": "It is written, and not read back."
+      "reads": {
+        "dataValidations": [
+          {
+            "range": "A2:A9",
+            "type": "list",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
     }
   ],
   "builtin": [
@@ -1183,6 +1333,102 @@
       "id": 49,
       "format": {
         "displayFormat": "text"
+      }
+    },
+    {
+      "id": 15,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "d-mmm-yy"
+      }
+    },
+    {
+      "id": 16,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "d-mmm"
+      }
+    },
+    {
+      "id": 17,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "mmm-yy"
+      }
+    },
+    {
+      "id": 18,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "h:mm AM/PM"
+      }
+    },
+    {
+      "id": 19,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "h:mm:ss AM/PM"
+      }
+    },
+    {
+      "id": 20,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "h:mm"
+      }
+    },
+    {
+      "id": 21,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "h:mm:ss"
+      }
+    },
+    {
+      "id": 45,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "mm:ss"
+      }
+    },
+    {
+      "id": 46,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "[h]:mm:ss"
+      }
+    },
+    {
+      "id": 47,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "mmss.0"
+      }
+    },
+    {
+      "id": 14,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "date",
+        "builtinFormat": 14
+      }
+    },
+    {
+      "id": 22,
+      "value": "1903-05-18T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "builtinFormat": 22
       }
     }
   ]

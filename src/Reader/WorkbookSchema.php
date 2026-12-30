@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace HolySheet\Reader;
 
 use HolySheet\Reader\Format\DateInverter;
+use HolySheet\Schema\DataValidations;
 use HolySheet\Workbook\Cell;
 use HolySheet\Workbook\CellAddress;
 use HolySheet\Workbook\CellComment;
@@ -93,6 +94,9 @@ final class WorkbookSchema
         }
         if ($sheet->charts !== []) {
             $out['charts'] = array_map(static fn (array $c): array => self::chartToSchema($c, $sheet->name), $sheet->charts);
+        }
+        if ($sheet->dataValidations !== []) {
+            $out['dataValidations'] = array_map(static fn (array $r): array => DataValidations::toSchema($r, $sheet->name), $sheet->dataValidations);
         }
         // Visibility: said only when something is hidden, so a plain workbook
         // describes exactly as it always has.
@@ -194,6 +198,7 @@ final class WorkbookSchema
         }
         if ($f->currency !== null) $out['currency'] = $f->currency;
         if ($f->formatCode !== null) $out['formatCode'] = $f->formatCode;
+        if ($f->builtinFormat !== null) $out['builtinFormat'] = $f->builtinFormat;
         return $out;
     }
 

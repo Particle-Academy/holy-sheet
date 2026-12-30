@@ -219,7 +219,7 @@ final class Agent
      *
      * Options: `sheet` reads only the sheet of that exact name (the others are
      * never parsed); `limits` overrides ReadLimits::DEFAULTS (`maxRows`,
-     * `maxColumns`, `maxCells`, `maxSharedStrings`). `describe()` takes the same.
+     * `maxColumns`, `maxCells`, `maxSharedStrings`, `maxDataValidations`). `describe()` takes the same.
      *
      * @param  array{sheet?: string, limits?: array<string,int>}  $options
      * @return array<string,mixed>

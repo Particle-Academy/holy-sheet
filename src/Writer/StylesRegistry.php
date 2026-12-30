@@ -134,6 +134,11 @@ final class StylesRegistry
             $code = $f->formatCode;
         }
         if ($code === null) return 0;
+        // A date in the reader's own layout has a number, and no code of its own.
+        if ($f->builtinFormat !== null && $code === (NumFmtBuilder::DATE_CODES[$f->displayFormat ?? ''] ?? null)
+            && (CellFormat::LOCALE_DATES[$f->builtinFormat] ?? null) === $f->displayFormat) {
+            return $f->builtinFormat;
+        }
         if (isset($this->numFmtIndex[$code])) return $this->numFmtIndex[$code];
         $id = $this->nextNumFmtId++;
         $this->numFmts[$id] = $code;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use HolySheet\Agent;
 
+require_once __DIR__.'/../Support/ods.php';
+
 /**
  * A date cell keeps the whole value the file has. The time of day of a number
  * formatted as a date was lost on reading and again on writing, and text in a
@@ -48,7 +50,7 @@ it('has the shared cases', fn () => expect(count(dateTimeCases()))->toBeGreaterT
 it('keeps the value of a date cell, read and written again', function (array $case) {
     $read = Agent::read(dateTimeWrite(['value' => $case['write'], 'format' => ['formatCode' => $case['code']]]));
 
-    expect($read['sheets'][0]['cells']['A1'])->toEqual(['value' => $case['read'], 'format' => ['displayFormat' => $case['displayFormat']]])
+    expect($read['sheets'][0]['cells']['A1'])->toEqual(['value' => $case['read'], 'format' => $case['format']])
         ->and(is_string($read['sheets'][0]['cells']['A1']['value']))->toBe(is_string($case['read']))
         ->and(Agent::validate($read))->toBe([]);
 
@@ -65,6 +67,38 @@ it('keeps the stored result of a date formula the same way', function (array $ca
     expect($read['sheets'][0]['cells']['A1']['computedValue'])->toEqual($case['read'])
         ->and(Agent::read(Agent::toBytes($read))['sheets'])->toEqual($read['sheets']);
 })->with(dateTimeCases());
+
+it('keeps the layout of a date in an .ods file', function (array $case) {
+    $path = ods_package(
+        '<table:table table:name="S"><table:table-row><table:table-cell table:style-name="ce1" '.$case['attrs'].'><text:p>x</text:p></table:table-cell></table:table-row></table:table>',
+        $case['style'].'<style:style style:name="ce1" style:family="table-cell" style:data-style-name="N1"/>',
+    );
+    $read = Agent::describe($path);
+    unlink($path);
+
+    expect($read['sheets'][0]['cells']['A1'])->toEqual(['value' => $case['read'], 'format' => $case['format']])
+        ->and(Agent::validate($read))->toBe([])
+        // Saved as xlsx it says the same thing.
+        ->and(Agent::read(Agent::toBytes($read))['sheets'][0]['cells']['A1'])->toEqual($read['sheets'][0]['cells']['A1']);
+})->with(fn () => array_combine(array_column(dateTimeFixture('ods'), 'what'), array_map(static fn (array $c): array => [$c], dateTimeFixture('ods'))));
+
+it('writes a date in the reader\'s own layout as Excel\'s own format', function () {
+    $path = (string) tempnam(sys_get_temp_dir(), 'hsdt');
+    file_put_contents($path, dateTimeWrite(['value' => '2024-05-05', 'format' => ['displayFormat' => 'date', 'builtinFormat' => 14]]));
+    $zip = new ZipArchive();
+    $zip->open($path);
+    $styles = (string) $zip->getFromName('xl/styles.xml');
+    $zip->close();
+    unlink($path);
+
+    expect($styles)->toContain('<xf numFmtId="14"')->not->toContain('<numFmt ');
+});
+
+it('refuses a builtinFormat that is not a date in the reader\'s own layout', function (mixed $id) {
+    $errors = Agent::validate(['sheets' => [['name' => 'S', 'cells' => ['A1' => ['value' => 1, 'format' => ['builtinFormat' => $id]]]]]]);
+
+    expect(array_column($errors, 'path'))->toBe(['sheets[0].cells.A1.format.builtinFormat']);
+})->with([3, '14', null, true]);
 
 it('writes a stored formula result with its type, and reads it back', function (mixed $value, string $type) {
     $bytes = dateTimeWrite(['value' => null, 'formula' => 'B1', 'computedValue' => $value]);

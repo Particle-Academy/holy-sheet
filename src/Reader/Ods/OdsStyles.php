@@ -6,6 +6,7 @@ namespace HolySheet\Reader\Ods;
 
 use HolySheet\Reader\Format\NumFmtParser;
 use HolySheet\Workbook\CellFormat;
+use HolySheet\Writer\Format\NumFmtBuilder;
 use SimpleXMLElement;
 
 /**
@@ -89,10 +90,10 @@ final class OdsStyles
         // it is shown. A date is a date whatever style it wears.
         switch ($valueType) {
             case 'date':
-                $data = ['displayFormat' => in_array($display, ['date', 'datetime'], true) ? $display : ($dateHasTime ? 'datetime' : 'date')];
+                if ($display !== 'date' && $display !== 'datetime') $data = ['displayFormat' => $dateHasTime ? 'datetime' : 'date'];
                 break;
             case 'time':
-                $data = ['displayFormat' => 'datetime'];
+                if ($display !== 'datetime') $data = ['displayFormat' => 'datetime'];
                 break;
             case 'percentage':
                 if ($display !== 'percentage' && !str_contains($data['formatCode'] ?? '', '%')) {
@@ -126,6 +127,7 @@ final class OdsStyles
             borderLeft: $p['borderLeft'],
             currency: $data['currency'] ?? null,
             formatCode: $data['formatCode'] ?? null,
+            builtinFormat: $data['builtinFormat'] ?? null,
         );
 
         return $format->isEmpty() ? null : $format;
@@ -304,7 +306,7 @@ final class OdsStyles
      * A data style -> displayFormat, decimals, currency; or, for a currency
      * whose sign names no currency, the number-format code that shows it.
      *
-     * @return array{displayFormat?:string,decimals?:int,currency?:string,formatCode?:string}|null
+     * @return array{displayFormat?:string,decimals?:int,currency?:string,formatCode?:string,builtinFormat?:int}|null
      */
     private function dataFormat(?string $name, int $depth = 0): ?array
     {
@@ -374,13 +376,13 @@ final class OdsStyles
 
             case 'date-style':
                 foreach (['hours', 'minutes', 'seconds', 'am-pm'] as $timePart) {
-                    if (isset($parts->{$timePart})) return ['displayFormat' => 'datetime'];
+                    if (isset($parts->{$timePart})) return self::dateFormat($el, 'datetime');
                 }
 
-                return ['displayFormat' => 'date'];
+                return self::dateFormat($el, 'date');
 
             case 'time-style':
-                return ['displayFormat' => 'datetime'];
+                return self::dateFormat($el, 'datetime');
 
             case 'text-style':
                 return ['displayFormat' => 'text'];
@@ -388,6 +390,66 @@ final class OdsStyles
             default: // boolean-style, and anything newer than this reader
                 return null;
         }
+    }
+
+    /**
+     * A date or time style, with its layout when that is not the writer's own.
+     *
+     * @return array{displayFormat:string,formatCode?:string,builtinFormat?:int}
+     */
+    private static function dateFormat(SimpleXMLElement $el, string $df): array
+    {
+        $month = $el->children(Ns::NUMBER)->month;
+        if ((string) $el->attributes(Ns::NUMBER)['automatic-order'] === 'true'
+            && !(isset($month[0]) && (string) $month[0]->attributes(Ns::NUMBER)['textual'] === 'true')) {
+            // In the order of whoever opens the file.
+            return ['displayFormat' => $df, 'builtinFormat' => $df === 'date' ? 14 : 22];
+        }
+        $code = self::dateCodeOf($el);
+
+        return $code === null || $code === NumFmtBuilder::DATE_CODES[$df] || (NumFmtParser::parse($code)['displayFormat'] ?? null) !== $df
+            ? ['displayFormat' => $df]
+            : ['displayFormat' => $df, 'formatCode' => $code];
+    }
+
+    /** A date or time style as a number-format code; null for one no code describes (an era, a week number). */
+    private static function dateCodeOf(SimpleXMLElement $el): ?string
+    {
+        // Hours that go past 24 are in brackets, in the first part alone.
+        $elapsed = (string) $el->attributes(Ns::NUMBER)['truncate-on-overflow'] === 'false';
+        $code = '';
+        foreach ($el->children(Ns::NUMBER) as $name => $part) {
+            $attrs = $part->attributes(Ns::NUMBER);
+            $long = (string) $attrs['style'] === 'long';
+            $letters = match ($name) {
+                'day' => $long ? 'dd' : 'd',
+                'day-of-week' => $long ? 'dddd' : 'ddd',
+                'month' => ((string) $attrs['textual'] === 'true' ? 'mm' : '').($long ? 'mm' : 'm'),
+                'year' => $long ? 'yyyy' : 'yy',
+                'hours' => $long ? 'hh' : 'h',
+                'minutes' => $long ? 'mm' : 'm',
+                'seconds' => $long ? 'ss' : 's',
+                'am-pm' => 'AM/PM',
+                'text' => '',
+                default => null,
+            };
+            if ($letters === null) return null;
+            if ($name === 'text') {
+                $text = str_replace('"', '', (string) $part);
+                $code .= strspn($text, '-/:., ') === strlen($text) ? $text : '"'.$text.'"';
+                continue;
+            }
+            if ($elapsed && in_array($name, ['hours', 'minutes', 'seconds'], true)) {
+                $letters = '['.$letters.']';
+                $elapsed = false;
+            }
+            $code .= $letters;
+            // Excel shows thousandths at most.
+            $places = $name === 'seconds' ? max(0, min(3, (int) (string) $attrs['decimal-places'])) : 0;
+            if ($places > 0) $code .= '.'.str_repeat('0', $places);
+        }
+
+        return $code !== '' && strlen($code) <= 255 ? $code : null;
     }
 
     /**

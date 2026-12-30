@@ -168,6 +168,15 @@ same way. Every other code comes back verbatim as `formatCode`, with `currency`
 beside it (and no `displayFormat`) when the code is certain about it. The cases
 are holy-sheet's `tests/fixtures/num-fmt/cases.json`, run by all three engines.
 
+**A date's `formatCode` beside its `displayFormat` is what is written**, when the
+code is of that kind; for numbers `displayFormat` wins. Built-in formats 14 and 22
+follow the reader's locale, so they have no code: `builtinFormat` carries the number.
+
+**A data validation is returned only when the schema can say the same thing.** The
+`DataValidationsParser` drops the rest and must never approximate one. Rules are counted against
+`maxDataValidations` before one is built. The cases are holy-sheet's
+`tests/fixtures/data-validations/cases.json`, run by all three engines.
+
 ## The formula linter (`Schema\FormulaLinter`)
 
 `Agent::lint()` evaluates every formula and reports cells whose value is an

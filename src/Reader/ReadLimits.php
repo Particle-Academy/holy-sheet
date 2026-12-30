@@ -21,6 +21,7 @@ use HolySheet\Workbook\CellAddress;
  *   cell, or a `<row>` / `<col>` element). Default: Excel's own sheet limits.
  * - `maxCells`: the whole workbook, counted sheet by sheet.
  * - `maxSharedStrings`: entries in xl/sharedStrings.xml.
+ * - `maxDataValidations`: the whole workbook, every range a data validation covers.
  *
  * Every check runs before the thing it bounds is built: a worksheet is counted
  * from its parsed part before one Cell exists, the shared-strings table before
@@ -44,6 +45,7 @@ final class ReadLimits
         'maxColumns' => 16384,
         'maxCells' => 20000000,
         'maxSharedStrings' => 20000000,
+        'maxDataValidations' => 100000,
     ];
 
     /**
@@ -55,6 +57,8 @@ final class ReadLimits
 
     private int $cells = 0;
 
+    private int $validations = 0;
+
     /** @var array<string,int> column letters => index, bounded so a hostile part cannot grow it */
     private array $letterCache = [];
 
@@ -65,7 +69,7 @@ final class ReadLimits
     private function __construct(private readonly array $limits, private readonly array $archive) {}
 
     /**
-     * Any of the nine limits, by name. A read limit that is not a positive
+     * Any of the ten limits, by name. A read limit that is not a positive
      * integer, or a name that is no limit, is `ArchiveRefused('read_limits')`;
      * a bad archive limit is `ArchiveRefused('archive_limits')`. The message
      * names the setting. Every key is checked before anything is opened.
@@ -104,6 +108,13 @@ final class ReadLimits
     public function sharedStrings(int $count): void
     {
         self::check('maxSharedStrings', $this->limits['maxSharedStrings'], $count);
+    }
+
+    /** The ranges one more data validation covers, before a rule is built for each. */
+    public function dataValidations(int $ranges): void
+    {
+        $this->validations += $ranges;
+        self::check('maxDataValidations', $this->limits['maxDataValidations'], $this->validations);
     }
 
     /** One sheet's extent and cell count, in the order the checks are made: rows, columns, cells. */

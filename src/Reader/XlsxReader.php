@@ -91,6 +91,19 @@ final class XlsxReader
             }
         }
 
+        // What a data validation may point at: a sheet that is being read, or a
+        // name for a range on one.
+        $described = [];
+        if (isset($sheetsXml->sheets) && $sheetsXml->sheets->sheet) {
+            foreach ($sheetsXml->sheets->sheet as $sheetEl) {
+                if ($only === null || (string) $sheetEl['name'] === $only) {
+                    $described[] = (string) $sheetEl['name'];
+                }
+            }
+        }
+        $namesBySheet = self::namesBySheet($sheetsXml);
+        $date1904 = self::usesDate1904($sheetsXml);
+
         $sheets = [];
         // The position in workbook.xml of each described sheet: activeTab
         // counts the <sheet> elements. Every listed sheet is described (a
@@ -123,7 +136,7 @@ final class XlsxReader
                     $comments = array_replace($comments, CommentsParser::parse($commentsXml));
                 }
 
-                $sheet = WorksheetParser::parse($worksheetXml, $name, $stylesIndex, $comments, $sharedStrings, $limits);
+                $sheet = WorksheetParser::parse($worksheetXml, $name, $stylesIndex, $comments, $sharedStrings, $limits, $described, ($namesBySheet[$position] ?? []) + ($namesBySheet[''] ?? []), $date1904);
 
                 // Charts: sheet rels -> drawing -> drawing rels -> chart parts.
                 $charts = [];
@@ -180,7 +193,7 @@ final class XlsxReader
         // A read narrowed to one sheet is not the workbook, so it names no active sheet.
         $active = $only === null && $sheets !== [] ? self::activeSheet($sheetsXml, $positions, $position) : null;
 
-        return new Workbook($sheets, $meta, $sourceKind, self::parseDefinedNames($sheetsXml), self::usesDate1904($sheetsXml), $active);
+        return new Workbook($sheets, $meta, $sourceKind, self::parseDefinedNames($sheetsXml), $date1904, $active);
     }
 
     /**
@@ -211,6 +224,29 @@ final class XlsxReader
     private static function usesDate1904(SimpleXMLElement $workbook): bool
     {
         return isset($workbook->workbookPr) && in_array((string) $workbook->workbookPr['date1904'], ['1', 'true'], true);
+    }
+
+    /**
+     * What each defined name stands for, lower-cased (ASCII, as names ignore
+     * case), keyed by the position of the sheet it belongs to, or '' for the
+     * whole workbook. A sheet's own name wins over the workbook's.
+     *
+     * @return array<int|string,array<string,string>>
+     */
+    private static function namesBySheet(SimpleXMLElement $workbook): array
+    {
+        $out = [];
+        if (! isset($workbook->definedNames) || ! $workbook->definedNames->definedName) {
+            return $out;
+        }
+        foreach ($workbook->definedNames->definedName as $dn) {
+            $scope = (string) $dn['localSheetId'];
+            if ($scope === '' || preg_match('/^[0-9]{1,9}$/D', $scope) === 1) {
+                $out[$scope === '' ? '' : (int) $scope][strtolower((string) $dn['name'])] ??= trim((string) $dn);
+            }
+        }
+
+        return $out;
     }
 
     /**

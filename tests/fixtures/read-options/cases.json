@@ -83,7 +83,7 @@
     {"name": "ods maxColumns counts repeated cells", "file": "grid.ods", "options": {"limits": {"maxColumns": 29}},
       "refused": {"reason": "read_limit", "limit": "maxColumns", "max": 29, "actual": 30, "message": "Spreadsheet refused: a sheet has 30 columns, over the limit of 29 columns (maxColumns) by 1."}}
   ],
-  "defaultLimits": {"maxRows": 1048576, "maxColumns": 16384, "maxCells": 20000000, "maxSharedStrings": 20000000},
+  "defaultLimits": {"maxRows": 1048576, "maxColumns": 16384, "maxCells": 20000000, "maxSharedStrings": 20000000, "maxDataValidations": 100000},
   "defaultArchiveLimits": {"maxArchiveBytes": 67108864, "maxEntries": 16384, "maxPartBytes": 67108864, "maxExpandedBytes": 268435456, "maxCompressionRatio": 1000},
   "rows": [
     {"name": "values in column order, blank rows kept, merges at the top-left only",

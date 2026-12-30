@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HolySheet\Schema;
 
+use HolySheet\Reader\Format\DateInverter;
 use HolySheet\Workbook\CellAddress;
 use HolySheet\Workbook\ChartRange;
 use HolySheet\Writer\Format\DateConverter;
@@ -299,6 +300,61 @@ final class DataValidations
     }
 
     /**
+     * A rule in normal form as the schema writes it: the inverse of
+     * `normalize()`. The operator is always named; every other key at its
+     * default is left out.
+     *
+     * @param  array<string,mixed>  $rule
+     * @return array<string,mixed>
+     */
+    public static function toSchema(array $rule, string $ownSheet): array
+    {
+        $type = $rule['type'];
+        $out = ['range' => $rule['sqref'], 'type' => $type];
+        if ($type === 'list') {
+            if ($rule['formula1'][0] === '"') {
+                $out['values'] = explode(',', str_replace('""', '"', substr($rule['formula1'], 1, -1)));
+            } else {
+                $out['source'] = ChartRange::parse($rule['formula1'], $ownSheet)?->toSchema($ownSheet);
+            }
+        } else {
+            $value = static function (string $text) use ($type): string|int|float {
+                if ($type === 'date') {
+                    return (string) DateInverter::valueOf((float) $text);
+                }
+
+                return preg_match('/^-?[0-9]{1,16}$/D', $text) === 1 ? (int) $text : (float) $text;
+            };
+            $out['operator'] = $rule['operator'] ?? 'between';
+            if ($rule['formula2'] !== null) {
+                $out['min'] = $value($rule['formula1']);
+                $out['max'] = $value($rule['formula2']);
+            } else {
+                $out['value'] = $value($rule['formula1']);
+            }
+        }
+        if (! $rule['allowBlank']) {
+            $out['allowBlank'] = false;
+        }
+        if ($rule['hideDropdown']) {
+            $out['showDropdown'] = false;
+        }
+        $said = static fn (array $box): array => array_filter(
+            ['title' => $box['title'], 'text' => $box['text']],
+            static fn (string $s): bool => $s !== '',
+        );
+        if ($rule['prompt'] !== null && ($prompt = $said($rule['prompt'])) !== []) {
+            $out['prompt'] = $prompt;
+        }
+        $error = ($rule['error']['style'] !== 'stop' ? ['style' => $rule['error']['style']] : []) + $said($rule['error']);
+        if ($error !== []) {
+            $out['error'] = $error;
+        }
+
+        return $out;
+    }
+
+    /**
      * The rules of one sheet in normal form: column rules first, in column
      * order, then the sheet's own list, in its order. A rule with a problem
      * is dropped (the validator names it).
@@ -349,6 +405,13 @@ final class DataValidations
         if ($rules === []) {
             return '';
         }
+        // A message is an attribute, where a line break reads as a space: it is
+        // written _x000a_, as spreadsheet applications write it. Text that
+        // already looks like that has its underscore written out.
+        $message = static fn (string $s): string => $escape(strtr(
+            preg_replace('/_(?=x[0-9A-Fa-f]{4}_)/', '_x005f_', $s) ?? $s,
+            ["\r\n" => '_x000a_', "\n" => '_x000a_', "\r" => '_x000a_', "\t" => '_x0009_'],
+        ));
         $xml = '<dataValidations count="'.count($rules).'">';
         foreach ($rules as $r) {
             $xml .= '<dataValidation type="'.$r['type'].'"'
@@ -360,10 +423,10 @@ final class DataValidations
                 .($r['hideDropdown'] ? ' showDropDown="1"' : '')
                 .($r['prompt'] !== null ? ' showInputMessage="1"' : '')
                 .' showErrorMessage="1"'
-                .($r['error']['title'] !== '' ? ' errorTitle="'.$escape($r['error']['title']).'"' : '')
-                .($r['error']['text'] !== '' ? ' error="'.$escape($r['error']['text']).'"' : '')
-                .($r['prompt'] !== null && $r['prompt']['title'] !== '' ? ' promptTitle="'.$escape($r['prompt']['title']).'"' : '')
-                .($r['prompt'] !== null && $r['prompt']['text'] !== '' ? ' prompt="'.$escape($r['prompt']['text']).'"' : '')
+                .($r['error']['title'] !== '' ? ' errorTitle="'.$message($r['error']['title']).'"' : '')
+                .($r['error']['text'] !== '' ? ' error="'.$message($r['error']['text']).'"' : '')
+                .($r['prompt'] !== null && $r['prompt']['title'] !== '' ? ' promptTitle="'.$message($r['prompt']['title']).'"' : '')
+                .($r['prompt'] !== null && $r['prompt']['text'] !== '' ? ' prompt="'.$message($r['prompt']['text']).'"' : '')
                 .' sqref="'.$r['sqref'].'">'
                 .'<formula1>'.$escape($r['formula1']).'</formula1>'
                 .($r['formula2'] !== null ? '<formula2>'.$escape($r['formula2']).'</formula2>' : '')
@@ -403,7 +466,7 @@ final class DataValidations
     }
 
     /** $A$1:$A$9 on the rule's own sheet, 'Lists'!$A$1:$A$9 on another. */
-    private static function sourceFormula(ChartRange $r, string $ownSheet): string
+    public static function sourceFormula(ChartRange $r, string $ownSheet): string
     {
         $from = '$'.CellAddress::letter($r->c1).'$'.$r->r1;
         $to = '$'.CellAddress::letter($r->c2).'$'.$r->r2;
@@ -426,7 +489,7 @@ final class DataValidations
     }
 
     /** An operand as the text of its formula, or null when it is not one for this type. */
-    private static function operand(mixed $v, string $type): ?string
+    public static function operand(mixed $v, string $type): ?string
     {
         switch ($type) {
             case 'whole':

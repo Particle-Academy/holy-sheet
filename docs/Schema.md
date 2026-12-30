@@ -207,7 +207,9 @@ At least one sheet must stay visible; Excel refuses a workbook with none. `descr
 
 ## Foreign number formats
 
-`format.formatCode` carries a raw Excel number-format code that no `displayFormat` describes (`"# ?/?"`, a custom accounting code). `describe()` reports it for every code it does not recognise, and the writer writes it back verbatim, so it round-trips. A `displayFormat` on the same cell wins. At most 255 bytes.
+`format.formatCode` carries a raw Excel number-format code that no `displayFormat` describes (`"# ?/?"`, a custom accounting code). `describe()` reports it for every code it does not recognise, and the writer writes it back verbatim, so it round-trips. A `displayFormat` on the same cell wins, except for dates. At most 255 bytes.
+
+A date has both: `{"displayFormat": "date", "formatCode": "d mmm yyyy"}` says that the value is a date and how it is shown, and the code is what is written, as long as it is a date code of that kind. `builtinFormat: 14` (with `date`) or `22` (with `datetime`) stands for Excel's short date in the reader's own layout, which has no code.
 
 ## Placing portable content (`insert`)
 

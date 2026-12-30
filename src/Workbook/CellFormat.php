@@ -36,7 +36,16 @@ final class CellFormat
         public readonly ?string $borderRightStyle = null,
         public readonly ?string $borderBottomStyle = null,
         public readonly ?string $borderLeftStyle = null,
+        // 14 or 22: a date in the layout of whoever opens the file (LOCALE_DATES).
+        public readonly ?int $builtinFormat = null,
     ) {}
+
+    /**
+     * Excel's built-in number formats whose layout is the reader's own, by the
+     * displayFormat they are: 5/6/2024 in one country is 06.05.2024 in another.
+     * No code says that, so the id itself is kept.
+     */
+    public const LOCALE_DATES = [14 => 'date', 22 => 'datetime'];
 
     /** The line styles a border side can have. `thin` is the default, and a bare colour means it. */
     public const BORDER_STYLES = ['thin', 'medium', 'thick', 'dashed', 'dotted', 'double'];
@@ -80,6 +89,7 @@ final class CellFormat
             'bl' => $this->borderLeft,
             'cu' => $this->currency,
             'fc' => $this->formatCode,
+            'bf' => $this->builtinFormat,
             'bs' => [$this->borderTopStyle, $this->borderRightStyle, $this->borderBottomStyle, $this->borderLeftStyle],
         ]));
     }
@@ -99,7 +109,8 @@ final class CellFormat
             && $this->borderBottom === null
             && $this->borderLeft === null
             && $this->currency === null
-            && $this->formatCode === null;
+            && $this->formatCode === null
+            && $this->builtinFormat === null;
     }
 
     /** @param  array<string,mixed>  $a */
@@ -129,6 +140,7 @@ final class CellFormat
             borderRightStyle: $rightStyle,
             borderBottomStyle: $bottomStyle,
             borderLeftStyle: $leftStyle,
+            builtinFormat: isset($a['builtinFormat']) && is_int($a['builtinFormat']) ? $a['builtinFormat'] : null,
         );
     }
 
@@ -157,6 +169,7 @@ final class CellFormat
             borderRightStyle: $other->borderRight !== null ? $other->borderRightStyle : $this->borderRightStyle,
             borderBottomStyle: $other->borderBottom !== null ? $other->borderBottomStyle : $this->borderBottomStyle,
             borderLeftStyle: $other->borderLeft !== null ? $other->borderLeftStyle : $this->borderLeftStyle,
+            builtinFormat: $other->displayFormat !== null ? $other->builtinFormat : ($other->builtinFormat ?? $this->builtinFormat),
         );
     }
 }

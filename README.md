@@ -149,8 +149,9 @@ Agent::write([
 - `allowBlank` (default true), `showDropdown` (lists, default true),
   `prompt: {title, text}`, `error: {style: stop | warning | information, title, text}`.
 
-The reader does not return validations yet: `describe()` of a file with them
-reads its cells as before.
+`read()` returns them the same way, one rule per range, from an
+`.xlsx`. What the schema cannot say (a custom formula, a time, a computed list) is
+left out.
 
 ## Reading: one sheet, rows, and read limits (2.13+)
 
@@ -178,6 +179,7 @@ A read is bounded by what the file expands into, not only by its bytes:
 | `maxColumns` | 16,384 | per sheet: the highest column a cell or `<col>` uses |
 | `maxCells` | 20,000,000 | the whole workbook, every cell element |
 | `maxSharedStrings` | 20,000,000 | entries in the shared-strings table |
+| `maxDataValidations` | 100,000 | the whole workbook, every range a data validation covers |
 
 Each is checked before the thing it counts is built. Override any of them with
 positive integers; an unknown key or any other value is refused as
@@ -218,6 +220,7 @@ real cost of a read is memory.
 | `maxColumns` | 16,384 | per sheet (Excel's own limit) |
 | `maxCells` | 20,000,000 | the workbook |
 | `maxSharedStrings` | 20,000,000 | the shared-strings table |
+| `maxDataValidations` | 100,000 | the workbook, every range a rule covers |
 
 ```php
 // One read:

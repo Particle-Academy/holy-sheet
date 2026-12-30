@@ -182,11 +182,11 @@ it('reads native OpenDocument values: time, currency, runs, links, tabs and brea
     ]])
         // A time is a time of day on the spreadsheet epoch, as the xlsx reader
         // renders a serial fraction under a time format.
-        ->and($cells['B1'])->toBe(['value' => '1899-12-30T10:30:00Z', 'format' => ['displayFormat' => 'datetime']])
+        ->and($cells['B1'])->toBe(['value' => '1899-12-30T10:30:00Z', 'format' => ['displayFormat' => 'datetime', 'formatCode' => 'hh:mm']])
         ->and($cells['C1'])->toBe(['value' => 19.99, 'format' => ['textAlign' => 'right', 'displayFormat' => 'currency', 'decimals' => 2, 'currency' => 'EUR']])
         ->and($cells['D1'])->toBe(['value' => 0.125, 'format' => ['displayFormat' => 'percentage', 'decimals' => 2]])
         ->and($cells['A2'])->toBe(['value' => false])
-        ->and($cells['B2'])->toBe(['value' => '1999-12-31', 'format' => ['displayFormat' => 'date']])
+        ->and($cells['B2'])->toBe(['value' => '1999-12-31', 'format' => ['displayFormat' => 'date', 'formatCode' => 'dd.mm.yyyy']])
         ->and($cells['C2'])->toBe(['value' => "a\tb\nc", 'comment' => ['text' => "First note paragraph\nSecond note paragraph"]])
         ->and($cells['D2'])->toBe(['value' => 1500])
         ->and($schema['meta'])->toBe(['creator' => 'Holy Sheet native ODS fixture', 'created' => '2026-09-13T08:15:00Z']);
@@ -226,7 +226,7 @@ it('resolves styles through parents, row and column defaults, and ignores what d
         'F1' => ['value' => '007', 'format' => ['displayFormat' => 'text']],
         'G1' => ['value' => 9.5, 'format' => ['displayFormat' => 'currency', 'decimals' => 2, 'currency' => 'CHF']],
         'H1' => ['value' => 3.25, 'format' => ['displayFormat' => 'currency', 'decimals' => 1, 'currency' => 'GBP']],
-        'I1' => ['value' => '2024-02-29T15:00:00Z', 'format' => ['displayFormat' => 'datetime']],
+        'I1' => ['value' => '2024-02-29T15:00:00Z', 'format' => ['displayFormat' => 'datetime', 'formatCode' => 'm/d hAM/PM']],
         // Transparent background, hidden border, normal weight and the default
         // 10pt all override the parent; the parent's colour still shows.
         'J1' => ['value' => 'clear', 'format' => ['color' => '#00FF00']],

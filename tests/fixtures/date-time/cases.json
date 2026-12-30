@@ -1,197 +1,337 @@
 {
-  "about": "A cell written with the value `write` and the number format `code` reads back as `read` under `displayFormat`. Written again, the file holds `serial` (null: not compared). Run by the PHP, Node and Python engines. `results` are stored formula results in a cell with no format: `type` is the cell type the file gives the value.",
+  "about": "A cell written with the value `write` and the number format `code` reads back as `read` under `displayFormat`. Written again, the file holds `serial` (null: not compared). Run by the PHP, Node and Python engines. `results` are stored formula results in a cell with no format: `type` is the cell type the file gives the value. `format` is what the cell comes back with: a date keeps its own layout as `formatCode`. `ods` is the same for the date styles of an .ods file.",
   "cases": [
     {
       "what": "a whole day",
       "write": 1234,
       "code": "yyyy-mm-dd",
       "read": "1903-05-18",
-      "displayFormat": "date",
-      "serial": "1234"
+      "serial": "1234",
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "a time of day in a date format",
       "write": 1234.5,
       "code": "yyyy-mm-dd",
       "read": "1903-05-18T12:00:00Z",
-      "displayFormat": "date",
-      "serial": "1234.5"
+      "serial": "1234.5",
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "another date format",
       "write": 45417.75,
       "code": "dd/mm/yyyy",
       "read": "2024-05-05T18:00:00Z",
-      "displayFormat": "date",
-      "serial": "45417.75"
+      "serial": "45417.75",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "dd/mm/yyyy"
+      }
     },
     {
       "what": "one second past midnight",
       "write": 45417.00001157408,
       "code": "yyyy-mm-dd",
       "read": "2024-05-05T00:00:01Z",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "less than half a second past midnight",
       "write": 45417.000001,
       "code": "yyyy-mm-dd",
       "read": "2024-05-05",
-      "displayFormat": "date",
-      "serial": "45417"
+      "serial": "45417",
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "less than half a second before midnight",
       "write": 45417.999999,
       "code": "yyyy-mm-dd",
       "read": "2024-05-06",
-      "displayFormat": "date",
-      "serial": "45418"
+      "serial": "45418",
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "before the first day",
       "write": -1.5,
       "code": "yyyy-mm-dd",
       "read": "1899-12-28T12:00:00Z",
-      "displayFormat": "date",
-      "serial": "-1.5"
+      "serial": "-1.5",
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "a date and time format",
       "write": 1234.5,
       "code": "yyyy-mm-dd hh:mm:ss",
       "read": "1903-05-18T12:00:00Z",
-      "displayFormat": "datetime",
-      "serial": "1234.5"
+      "serial": "1234.5",
+      "format": {
+        "displayFormat": "datetime"
+      }
     },
     {
       "what": "a time alone",
       "write": 0.25,
       "code": "h:mm",
       "read": "1899-12-30T06:00:00Z",
-      "displayFormat": "datetime",
-      "serial": "0.25"
+      "serial": "0.25",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "h:mm"
+      }
     },
     {
       "what": "hours that go past 24",
       "write": 1.5,
       "code": "[h]:mm",
       "read": "1899-12-31T12:00:00Z",
-      "displayFormat": "datetime",
-      "serial": "1.5"
+      "serial": "1.5",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "[h]:mm"
+      }
     },
     {
       "what": "minutes that go past 60",
       "write": 1.5,
       "code": "[mm]:ss",
       "read": "1899-12-31T12:00:00Z",
-      "displayFormat": "datetime",
-      "serial": "1.5"
+      "serial": "1.5",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "[mm]:ss"
+      }
     },
     {
       "what": "the last second a date can hold",
       "write": 2958465.5,
       "code": "yyyy-mm-dd",
       "read": "9999-12-31T12:00:00Z",
-      "displayFormat": "date",
-      "serial": "2958465.5"
+      "serial": "2958465.5",
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "a number no date can hold",
       "write": 2958466,
       "code": "yyyy-mm-dd",
       "read": 2958466,
-      "displayFormat": "date",
-      "serial": "2958466"
+      "serial": "2958466",
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "a number far past any date",
       "write": 1000000000000000.0,
       "code": "yyyy-mm-dd hh:mm:ss",
       "read": 1000000000000000.0,
-      "displayFormat": "datetime",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "datetime"
+      }
     },
     {
       "what": "a negative number no date can hold",
       "write": -800000,
       "code": "yyyy-mm-dd",
       "read": -800000,
-      "displayFormat": "date",
-      "serial": "-800000"
+      "serial": "-800000",
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "text",
       "write": "TBD",
       "code": "yyyy-mm-dd",
       "read": "TBD",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "text that is a number",
       "write": "42",
       "code": "yyyy-mm-dd",
       "read": "42",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "text with leading zeros",
       "write": "007",
       "code": "yyyy-mm-dd hh:mm:ss",
       "read": "007",
-      "displayFormat": "datetime",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "datetime"
+      }
     },
     {
       "what": "text a date parser accepts: 12 rooms",
       "write": "12 rooms",
       "code": "yyyy-mm-dd",
       "read": "12 rooms",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "text a date parser accepts: Room 12",
       "write": "Room 12",
       "code": "yyyy-mm-dd",
       "read": "Room 12",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "text a date parser accepts: 10:30",
       "write": "10:30",
       "code": "yyyy-mm-dd",
       "read": "10:30",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "text a date parser accepts: x",
       "write": "x",
       "code": "yyyy-mm-dd",
       "read": "x",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "text a date parser accepts: EST",
       "write": "EST",
       "code": "yyyy-mm-dd",
       "read": "EST",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
     },
     {
       "what": "text a date parser accepts: 4 days",
       "write": "4 days",
       "code": "yyyy-mm-dd",
       "read": "4 days",
-      "displayFormat": "date",
-      "serial": null
+      "serial": null,
+      "format": {
+        "displayFormat": "date"
+      }
+    },
+    {
+      "what": "a layout with month names",
+      "write": 45417,
+      "code": "d mmmm yyyy",
+      "read": "2024-05-05",
+      "serial": "45417",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "d mmmm yyyy"
+      }
+    },
+    {
+      "what": "a layout with points",
+      "write": 45417,
+      "code": "dd.mm.yyyy",
+      "read": "2024-05-05",
+      "serial": "45417",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "dd.mm.yyyy"
+      }
+    },
+    {
+      "what": "a layout with a locale",
+      "write": 45417,
+      "code": "[$-407]dddd, d. mmmm yyyy",
+      "read": "2024-05-05",
+      "serial": "45417",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "[$-407]dddd, d. mmmm yyyy"
+      }
+    },
+    {
+      "what": "a layout with words",
+      "write": 45417,
+      "code": "\"on\" d/m/yy",
+      "read": "2024-05-05",
+      "serial": "45417",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "\"on\" d/m/yy"
+      }
+    },
+    {
+      "what": "the capitals of another application",
+      "write": 45417,
+      "code": "YYYY-MM-DD",
+      "read": "2024-05-05",
+      "serial": "45417",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "YYYY-MM-DD"
+      }
+    },
+    {
+      "what": "a day and time in another order",
+      "write": 45417.75,
+      "code": "dd/mm/yyyy hh:mm",
+      "read": "2024-05-05T18:00:00Z",
+      "serial": "45417.75",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "dd/mm/yyyy hh:mm"
+      }
+    },
+    {
+      "what": "twelve hours",
+      "write": 45417.75,
+      "code": "m/d/yy h:mm AM/PM",
+      "read": "2024-05-05T18:00:00Z",
+      "serial": "45417.75",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "m/d/yy h:mm AM/PM"
+      }
+    },
+    {
+      "what": "a layout for text",
+      "write": "TBD",
+      "code": "dd/mm/yyyy",
+      "read": "TBD",
+      "serial": null,
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "dd/mm/yyyy"
+      }
     }
   ],
   "results": [
@@ -238,6 +378,116 @@
     {
       "value": "#hashtag",
       "type": "str"
+    }
+  ],
+  "ods": [
+    {
+      "what": "days first",
+      "style": "<number:date-style style:name=\"N1\"><number:day number:style=\"long\"/><number:text>/</number:text><number:month number:style=\"long\"/><number:text>/</number:text><number:year number:style=\"long\"/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05\"",
+      "read": "2024-05-05",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "dd/mm/yyyy"
+      }
+    },
+    {
+      "what": "the layout the writer has",
+      "style": "<number:date-style style:name=\"N1\"><number:year number:style=\"long\"/><number:text>-</number:text><number:month number:style=\"long\"/><number:text>-</number:text><number:day number:style=\"long\"/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05\"",
+      "read": "2024-05-05",
+      "format": {
+        "displayFormat": "date"
+      }
+    },
+    {
+      "what": "names of months and days",
+      "style": "<number:date-style style:name=\"N1\"><number:day-of-week number:style=\"long\"/><number:text>, </number:text><number:day/><number:text> </number:text><number:month number:textual=\"true\" number:style=\"long\"/><number:text> </number:text><number:year/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05\"",
+      "read": "2024-05-05",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "dddd, d mmmm yy"
+      }
+    },
+    {
+      "what": "words",
+      "style": "<number:date-style style:name=\"N1\"><number:day/><number:text> de </number:text><number:month number:textual=\"true\"/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05\"",
+      "read": "2024-05-05",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "d\" de \"mmm"
+      }
+    },
+    {
+      "what": "the order of whoever opens the file",
+      "style": "<number:date-style style:name=\"N1\" number:automatic-order=\"true\"><number:month number:style=\"long\"/><number:text>/</number:text><number:day number:style=\"long\"/><number:text>/</number:text><number:year/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05\"",
+      "read": "2024-05-05",
+      "format": {
+        "displayFormat": "date",
+        "builtinFormat": 14
+      }
+    },
+    {
+      "what": "the same with a time",
+      "style": "<number:date-style style:name=\"N1\" number:automatic-order=\"true\"><number:month number:style=\"long\"/><number:text>/</number:text><number:day number:style=\"long\"/><number:text>/</number:text><number:year/><number:text> </number:text><number:hours number:style=\"long\"/><number:text>:</number:text><number:minutes number:style=\"long\"/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05T18:00:00\"",
+      "read": "2024-05-05T18:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "builtinFormat": 22
+      }
+    },
+    {
+      "what": "a day and a time",
+      "style": "<number:date-style style:name=\"N1\"><number:day/><number:text>.</number:text><number:month/><number:text>.</number:text><number:year number:style=\"long\"/><number:text> </number:text><number:hours/><number:text>:</number:text><number:minutes number:style=\"long\"/><number:text> </number:text><number:am-pm/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05T18:00:00\"",
+      "read": "2024-05-05T18:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "d.m.yyyy h:mm AM/PM"
+      }
+    },
+    {
+      "what": "a time shown as a day",
+      "style": "<number:date-style style:name=\"N1\"><number:day/><number:text>/</number:text><number:month/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05T18:00:00\"",
+      "read": "2024-05-05T18:00:00Z",
+      "format": {
+        "displayFormat": "date",
+        "formatCode": "d/m"
+      }
+    },
+    {
+      "what": "a time",
+      "style": "<number:time-style style:name=\"N1\"><number:hours number:style=\"long\"/><number:text>:</number:text><number:minutes number:style=\"long\"/></number:time-style>",
+      "attrs": "office:value-type=\"time\" office:time-value=\"PT06H00M00S\"",
+      "read": "1899-12-30T06:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "hh:mm"
+      }
+    },
+    {
+      "what": "hours that go past 24",
+      "style": "<number:time-style style:name=\"N1\" number:truncate-on-overflow=\"false\"><number:hours/><number:text>:</number:text><number:minutes number:style=\"long\"/><number:text>:</number:text><number:seconds number:decimal-places=\"2000000000\" number:style=\"long\"/></number:time-style>",
+      "attrs": "office:value-type=\"time\" office:time-value=\"PT36H00M00S\"",
+      "read": "1899-12-31T12:00:00Z",
+      "format": {
+        "displayFormat": "datetime",
+        "formatCode": "[h]:mm:ss.000"
+      }
+    },
+    {
+      "what": "a week number, which no code shows",
+      "style": "<number:date-style style:name=\"N1\"><number:week-of-year/><number:text>/</number:text><number:year number:style=\"long\"/></number:date-style>",
+      "attrs": "office:value-type=\"date\" office:date-value=\"2024-05-05\"",
+      "read": "2024-05-05",
+      "format": {
+        "displayFormat": "date"
+      }
     }
   ]
 }

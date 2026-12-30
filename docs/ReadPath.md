@@ -79,6 +79,8 @@ The returned schema is **cell-keyed** (not row-list-keyed) so round-tripping sty
 | Frozen rows / cols | ✓ |
 | Sheet state (hidden / veryHidden), hidden rows, hidden columns | ✓ |
 | Foreign number-format codes (`format.formatCode`) | ✓ written back verbatim |
+| The layout of a date (`format.formatCode` or `format.builtinFormat` beside `displayFormat`) | ✓ |
+| Data validations (`dataValidations`) | ✓ one rule per range; what the schema has no name for is left out |
 | Native charts | ✓ |
 | Defined names, Excel tables | read only: reported, not written back |
 | docProps `creator` + `created` | ✓ |
@@ -86,7 +88,8 @@ The returned schema is **cell-keyed** (not row-list-keyed) so round-tripping sty
 ## Lossy fields (by design)
 
 - **Themes** are write-time presets that bake into individual cell formats. A described workbook returns explicit per-cell formatting instead of a `theme: 'business'` directive — the round-trip is *equivalent*, not *identical*. To re-apply a theme on a described file, set `theme` on the sheet and re-write; theme styling will overlay the per-cell formats.
-- **Custom number-format codes that don't match a recognized pattern** keep their raw code. The reader recognizes every format code Holy Sheet's writer emits, plus the standard 50 built-in numFmtIds, as a `displayFormat`; any other code comes back as `format.formatCode` (`"# ?/?"`), which the writer writes back verbatim. Portable content reports such a cell as `format-approximated`.
+- **Custom number-format codes that don't match a recognized pattern** keep their raw code. The reader recognizes every format code Holy Sheet's writer emits, plus the standard 50 built-in numFmtIds, as a `displayFormat`; any other code comes back as `format.formatCode` (`"# ?/?"`), which the writer writes back verbatim. A date with a layout of its own has both: `displayFormat: "date"` and `formatCode: "d mmm yyyy"`. Portable content takes the decimals, the percentage and the currency from the code, and reports `format-approximated` where it cannot show the same text.
+- **Data validations** come back in the shape the writer takes: `list` (typed choices, or a fixed range on a sheet that was read, also through a name), `whole`, `decimal`, `date` and `textLength` with bounds that are plain numbers. Everything else is left out, never approximated: `time` and `custom` rules, a bound or list that is a formula, a list range that moves with the cell, a date bound with a time of day. A rule the file shows but does not enforce (no `showErrorMessage`) comes back with `error.style: "information"`, which also lets every entry stand.
 - **Defined names and Excel tables** are read (`definedNames`, `tables`) so `extract()` can select by them, but the writer does not author them: a describe -> write round-trip drops them.
 - **Native charts are parsed** (`XlsxReader` reads each chart part into the sheet's `charts`, the same shape the writer authors). **Images, other drawings and pivot tables** are not parsed.
 
@@ -142,7 +145,7 @@ $x   = Agent::extract($xlsx, ['table' => 'Sales']);  // or {name}, {sheet, range
 - **Formulas** come back as their cached values. A formula with no cached value is an empty cell, reported `formula-uncomputed`. Nothing is ever evaluated.
 - **Hidden sheets, rows and columns** are skipped and reported (`hidden-sheet`, `hidden-row`, `hidden-column`); a selector naming a hidden sheet is refused `selector_hidden`. A value stored under a merged cell is never emitted (`hidden-element`). Only the host may pass `includeHidden: true`.
 - **Invisible characters** (zero-width, bidi overrides and isolates, Unicode tags) are stripped from every string and counted in `report.guard`. Reports carry locations and counts, never document text.
-- **Number display**: `text` is what the spreadsheet shows (`$4,820,000.00`, `12.5%`), rounded half away from zero on the decimal digits. A foreign format code shows the plain value (`format-approximated`).
+- **Number display**: `text` is what the spreadsheet shows (`$4,820,000.00`, `12.5%`), rounded half away from zero on the decimal digits. A cell with a `formatCode` shows what the file shows (`(1,234.50)`, `5 kg`) with the closest portable format, and is reported `format-approximated` where that format alone would show something else. An exponent, a fraction or a code that scales the number shows the plain value.
 - **Limits** (host-overridable through `limits`): 5,000 items, 2,000 rows, 64 columns, 10,000 cells, 4 MiB of strings. Over one, extract refuses with a stable code; it never cuts. A cell string over 32 KiB is the single lossy exception (`cell-truncated`).
 
 `extract` is a read, and is not gated. **Exports are**, and are off by default:

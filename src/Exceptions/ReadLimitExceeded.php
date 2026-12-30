@@ -8,7 +8,7 @@ namespace HolySheet\Exceptions;
  * A read stopped because the spreadsheet is bigger than a read limit allows.
  *
  * `reason` is always `read_limit`; `limit` names which one (`maxRows`,
- * `maxColumns`, `maxCells`, `maxSharedStrings`), `max` is its value and
+ * `maxColumns`, `maxCells`, `maxSharedStrings`, `maxDataValidations`), `max` is its value and
  * `actual` what the file holds. The message says the same in plain words, for
  * showing to a person: "Spreadsheet refused: a sheet has 1,200,000 rows, over
  * the limit of 1,048,576 rows (maxRows) by 151,424."
@@ -24,6 +24,7 @@ final class ReadLimitExceeded extends ArchiveRefused
         'maxColumns' => ['a sheet has', 'column', 'columns', ''],
         'maxCells' => ['the workbook has at least', 'cell', 'cells', 'at least '],
         'maxSharedStrings' => ['the workbook has', 'shared string', 'shared strings', ''],
+        'maxDataValidations' => ['the workbook has at least', 'data validation', 'data validations', 'at least '],
     ];
 
     public function __construct(

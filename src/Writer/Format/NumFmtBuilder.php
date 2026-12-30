@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace HolySheet\Writer\Format;
 
+use HolySheet\Reader\Format\NumFmtParser;
 use HolySheet\Workbook\CellFormat;
 
 /**
@@ -16,6 +17,9 @@ use HolySheet\Workbook\CellFormat;
  */
 final class NumFmtBuilder
 {
+    /** The layout a date has when nothing says otherwise. */
+    public const DATE_CODES = ['date' => 'yyyy-mm-dd', 'datetime' => 'yyyy-mm-dd hh:mm:ss'];
+
     public static function build(CellFormat $format): ?string
     {
         $df = $format->displayFormat;
@@ -36,10 +40,19 @@ final class NumFmtBuilder
             'number' => self::numberFormat($decimals),
             'percentage' => self::percentFormat($decimals),
             'currency' => self::currencyFormat($format->currency, $decimals),
-            'date' => 'yyyy-mm-dd',
-            'datetime' => 'yyyy-mm-dd hh:mm:ss',
+            'date', 'datetime' => self::dateFormat($df, $format->formatCode),
             default => null,
         };
+    }
+
+    /**
+     * A date's own layout (`dd/mm/yyyy`) beside its displayFormat is the one to
+     * write, as long as it is a layout for that: a code left over from another
+     * displayFormat is not.
+     */
+    private static function dateFormat(string $df, ?string $code): string
+    {
+        return $code !== null && (NumFmtParser::parse($code)['displayFormat'] ?? null) === $df ? $code : self::DATE_CODES[$df];
     }
 
     private static function numberFormat(?int $decimals): string

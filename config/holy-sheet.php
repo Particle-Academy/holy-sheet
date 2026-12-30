@@ -80,6 +80,7 @@ return [
         'maxColumns' => 16384,
         'maxCells' => 20000000,
         'maxSharedStrings' => 20000000,
+        'maxDataValidations' => 100000,
     ],
 
     /*

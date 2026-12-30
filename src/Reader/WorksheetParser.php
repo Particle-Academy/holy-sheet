@@ -28,8 +28,10 @@ final class WorksheetParser
      * @param  list<?CellFormat>  $stylesIndex
      * @param  array<string,CellComment>  $comments
      * @param  list<string>  $sharedStrings
+     * @param  list<string>  $sheetNames  every sheet being read, for a list held on another one
+     * @param  array<string,string>  $definedNames  what a name means on this sheet, by its lower-cased name
      */
-    public static function parse(string $worksheetXml, string $name, array $stylesIndex, array $comments = [], array $sharedStrings = [], ?ReadLimits $limits = null): Sheet
+    public static function parse(string $worksheetXml, string $name, array $stylesIndex, array $comments = [], array $sharedStrings = [], ?ReadLimits $limits = null, array $sheetNames = [], array $definedNames = [], bool $date1904 = false): Sheet
     {
         // Counted while streaming, BEFORE the parse builds the tree: a limit
         // checked on the parsed part would come after libxml spent the memory.
@@ -63,6 +65,7 @@ final class WorksheetParser
         return $sheet->with([
             'hiddenRows' => self::parseHiddenRows($xml, $maxRow),
             'hiddenColumns' => self::parseHiddenColumns($xml, $maxCol),
+            'dataValidations' => DataValidationsParser::parse($xml, $name, $sheetNames ?: [$name], $definedNames, $date1904, $limits),
         ]);
     }
 

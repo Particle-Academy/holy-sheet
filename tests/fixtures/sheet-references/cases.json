@@ -1,0 +1,276 @@
+{
+  "about": "What rename_sheet and remove_sheet do to everything that names the sheet. All three engines run this file. `formulas`: a sheet called `from` is renamed to `to` (null: removed), and `formula` on another sheet becomes `result`. `ranges`: the same for a chart range. `workbooks`: a whole schema, one op, and the schema it gives. `lint`: a formula in a workbook with the sheets One (A1 is 5) and Two, and its error, null for none.",
+  "formulas": [
+    { "from": "Two", "to": "New", "formula": "Two!A1*2", "result": "New!A1*2" },
+    { "from": "Two", "to": "New", "formula": "'Two'!A1*2", "result": "'New'!A1*2" },
+    { "from": "Two", "to": "New", "formula": "SUM(Two!A1:A2)", "result": "SUM(New!A1:A2)" },
+    { "from": "Two", "to": "New", "formula": "SUM(Two!A1:Two!A2)", "result": "SUM(New!A1:New!A2)" },
+    { "from": "Two", "to": "New", "formula": "two!A1 + 'TWO'!A2", "result": "New!A1 + 'New'!A2" },
+    { "from": "Two", "to": "New", "formula": "Two!$A$1&Two!B:B&Two!2:2", "result": "New!$A$1&New!B:B&New!2:2" },
+    { "from": "Two", "to": "two", "formula": "Two!A1", "result": "two!A1" },
+    { "from": "Two", "to": "New", "formula": "SUM(A1:A2)+One!A1", "result": "SUM(A1:A2)+One!A1" },
+
+    { "from": "Two", "to": "New name", "formula": "Two!A1", "result": "'New name'!A1" },
+    { "from": "Two", "to": "O'Brien", "formula": "Two!A1", "result": "'O''Brien'!A1" },
+    { "from": "Two", "to": "Q1", "formula": "Two!A1", "result": "'Q1'!A1" },
+    { "from": "Two", "to": "XFD12", "formula": "Two!A1", "result": "'XFD12'!A1" },
+    { "from": "Two", "to": "R1C1", "formula": "Two!A1", "result": "'R1C1'!A1" },
+    { "from": "Two", "to": "r", "formula": "Two!A1", "result": "'r'!A1" },
+    { "from": "Two", "to": "2024", "formula": "Two!A1", "result": "'2024'!A1" },
+    { "from": "Two", "to": "a-b", "formula": "Two!A1", "result": "'a-b'!A1" },
+    { "from": "Two", "to": "a!b", "formula": "Two!A1", "result": "'a!b'!A1" },
+    { "from": "Two", "to": "TRUE", "formula": "Two!A1", "result": "'TRUE'!A1" },
+    { "from": "Two", "to": "$& $1", "formula": "Two!A1", "result": "'$& $1'!A1" },
+    { "from": "Two", "to": "Umsätze", "formula": "Two!A1", "result": "'Umsätze'!A1" },
+    { "from": "Two", "to": "売上", "formula": "SUM(Two!A1:A2)", "result": "SUM('売上'!A1:A2)" },
+    { "from": "Two", "to": "Sales_2.b", "formula": "Two!A1", "result": "Sales_2.b!A1" },
+
+    { "from": "O'Brien & Co", "to": "New", "formula": "SUM('O''Brien & Co'!A1:A2)", "result": "SUM('New'!A1:A2)" },
+    { "from": "O'Brien & Co", "to": "New", "formula": "'o''brien & co'!A1", "result": "'New'!A1" },
+    { "from": "Zwölf", "to": "New", "formula": "Zwölf!A1+'ZWÖLF'!A1", "result": "New!A1+'New'!A1" },
+    { "from": "売上", "to": "New", "formula": "SUM(売上!A1:A2)", "result": "SUM(New!A1:A2)" },
+    { "from": "a!b:c", "to": "New", "formula": "'a!b:c'!A1", "result": "'New'!A1" },
+    { "from": "2024", "to": "New", "formula": "2024!A1", "result": "New!A1" },
+    { "from": "REF", "to": "New", "formula": "#REF!A1+REF!A1", "result": "#REF!A1+New!A1" },
+
+    { "from": "Two", "to": "New", "formula": "\"Two!A1\"", "result": "\"Two!A1\"" },
+    { "from": "Two", "to": "New", "formula": "\"say \"\"Two!A1\"\" \"&Two!A1", "result": "\"say \"\"Two!A1\"\" \"&New!A1" },
+    { "from": "Two", "to": "New", "formula": "\"it's \"&Two!A1&\" isn't\"", "result": "\"it's \"&New!A1&\" isn't\"" },
+    { "from": "Two", "to": "New", "formula": "Two2!A1+MyTwo!A1+My.Two!A1+My_Two!A1", "result": "Two2!A1+MyTwo!A1+My.Two!A1+My_Two!A1" },
+    { "from": "Two", "to": "New", "formula": "'My Two'!A1+'Two 2'!A1+'It''s Two'!A1", "result": "'My Two'!A1+'Two 2'!A1+'It''s Two'!A1" },
+    { "from": "Two", "to": "New", "formula": "éTwo!A1+Twoé!A1", "result": "éTwo!A1+Twoé!A1" },
+    { "from": "Two", "to": "New", "formula": "Two+Two(1)+Two.x", "result": "Two+Two(1)+Two.x" },
+    { "from": "Two", "to": "New", "formula": "[Book.xlsx]Two!A1+'[Book.xlsx]Two'!A1+[1]Two!A1", "result": "[Book.xlsx]Two!A1+'[Book.xlsx]Two'!A1+[1]Two!A1" },
+
+    { "from": "Two", "to": "New", "formula": "SUM(One:Two!A1)", "result": "SUM(One:New!A1)" },
+    { "from": "Two", "to": "New one", "formula": "SUM(Two:Three!A1)", "result": "SUM('New one:Three'!A1)" },
+    { "from": "Two", "to": "New", "formula": "SUM('Two:Three B'!A1)", "result": "SUM('New:Three B'!A1)" },
+
+    { "from": "Two", "to": "New", "formula": "'Two!A1", "result": "'Two!A1" },
+    { "from": "Two", "to": "New", "formula": "Two!A1&\"Two!A1", "result": "New!A1&\"Two!A1" },
+    { "from": "Two", "to": "New", "formula": "!A1+Two!", "result": "!A1+New!" },
+
+    { "from": "Two", "to": null, "formula": "Two!A1*2", "result": "#REF!A1*2" },
+    { "from": "Two", "to": null, "formula": "'Two'!$A$1", "result": "#REF!$A$1" },
+    { "from": "Two", "to": null, "formula": "SUM(two!A1:A2)+One!A1", "result": "SUM(#REF!A1:A2)+One!A1" },
+    { "from": "Two", "to": null, "formula": "SUM(Two!A1:Two!A2)", "result": "SUM(#REF!A1:#REF!A2)" },
+    { "from": "Two", "to": null, "formula": "\"Two!A1\"&Two2!A1", "result": "\"Two!A1\"&Two2!A1" },
+    { "from": "Two", "to": null, "formula": "SUM(Two:Three!A1)", "result": "SUM(#REF!A1)" }
+  ],
+  "ranges": [
+    { "from": "Two", "to": "New", "range": "Two!B2:B4", "result": "New!B2:B4" },
+    { "from": "Two", "to": "New", "range": "'Two'!$B$2:$B$4", "result": "'New'!$B$2:$B$4" },
+    { "from": "Two", "to": "It's new", "range": "TWO!B2", "result": "'It''s new'!B2" },
+    { "from": "Two B", "to": "New B", "range": "Two B!B2:B4", "result": "'New B'!B2:B4" },
+    { "from": "It's", "to": "New", "range": "'It''s'!B2:B4", "result": "'New'!B2:B4" },
+    { "from": "Two", "to": "New", "range": "B2:B4", "result": "B2:B4" },
+    { "from": "Two", "to": "New", "range": "Two2!B2:B4", "result": "Two2!B2:B4" },
+    { "from": "Two", "to": null, "range": "'Two'!B2:B4", "result": "#REF!B2:B4" },
+    { "from": "Two", "to": null, "range": "One!B2:B4", "result": "One!B2:B4" }
+  ],
+  "workbooks": [
+    {
+      "name": "rename: every place that names the sheet",
+      "schema": {
+        "sheets": [
+          {
+            "name": "Report",
+            "cells": {
+              "A1": { "value": null, "formula": "Data!B1*2", "computedValue": 10, "format": { "bold": true } },
+              "A2": "=SUM(Data!B1:B3)",
+              "A3": { "value": "=Data!B1" },
+              "A4": "Data!B1",
+              "A5": { "value": "Data!B1", "comment": "See Data!B1" },
+              "A6": 5
+            },
+            "charts": [
+              {
+                "type": "bar",
+                "title": "Data!B1",
+                "categories": "'Data'!A1:A3",
+                "series": [
+                  { "name": "Data!B1", "values": "Data!B1:B3" },
+                  { "name": "Own", "values": "A1:A3" }
+                ],
+                "position": { "from": "D2", "to": "J18" }
+              }
+            ],
+            "dataValidations": [
+              { "range": "C1:C9", "type": "list", "source": "'Data'!A1:A3" },
+              { "range": "D1:D9", "type": "list", "values": ["Data!A1", "Data"] }
+            ],
+            "print": { "orientation": "landscape", "footer": { "left": "Data!B1" } }
+          },
+          {
+            "name": "Data",
+            "cells": {
+              "A1": { "value": "Jan" }, "A2": { "value": "Feb" }, "A3": { "value": "Mar" },
+              "B1": { "value": 5 }, "B2": { "value": 6 }, "B3": { "value": null, "formula": "Data!B1+B2" }
+            }
+          },
+          {
+            "name": "Made",
+            "columns": [{ "header": "Month", "validation": { "type": "list", "source": "Data!A1:A3" } }, { "header": "Total" }],
+            "rows": [["Jan", "=Data!B1"], ["Data!B1", { "formula": "Data!B2" }], ["Mar", "=Data!B3"]]
+          }
+        ],
+        "activeSheet": { "index": 1, "name": "Data" },
+        "definedNames": [{ "name": "Months", "ref": "Data!$A$1:$A$3" }, { "name": "Data", "ref": "OFFSET(Data!$B$1,0,0,3,1)" }],
+        "meta": { "creator": "Data!B1" }
+      },
+      "op": { "type": "rename_sheet", "sheet": "Data", "name": "Q1 data" },
+      "result": {
+        "sheets": [
+          {
+            "name": "Report",
+            "cells": {
+              "A1": { "value": null, "formula": "'Q1 data'!B1*2", "computedValue": 10, "format": { "bold": true } },
+              "A2": "=SUM('Q1 data'!B1:B3)",
+              "A3": { "value": "=Data!B1" },
+              "A4": "Data!B1",
+              "A5": { "value": "Data!B1", "comment": "See Data!B1" },
+              "A6": 5
+            },
+            "charts": [
+              {
+                "type": "bar",
+                "title": "Data!B1",
+                "categories": "'Q1 data'!A1:A3",
+                "series": [
+                  { "name": "Data!B1", "values": "'Q1 data'!B1:B3" },
+                  { "name": "Own", "values": "A1:A3" }
+                ],
+                "position": { "from": "D2", "to": "J18" }
+              }
+            ],
+            "dataValidations": [
+              { "range": "C1:C9", "type": "list", "source": "'Q1 data'!A1:A3" },
+              { "range": "D1:D9", "type": "list", "values": ["Data!A1", "Data"] }
+            ],
+            "print": { "orientation": "landscape", "footer": { "left": "Data!B1" } }
+          },
+          {
+            "name": "Q1 data",
+            "cells": {
+              "A1": { "value": "Jan" }, "A2": { "value": "Feb" }, "A3": { "value": "Mar" },
+              "B1": { "value": 5 }, "B2": { "value": 6 }, "B3": { "value": null, "formula": "'Q1 data'!B1+B2" }
+            }
+          },
+          {
+            "name": "Made",
+            "columns": [{ "header": "Month", "validation": { "type": "list", "source": "'Q1 data'!A1:A3" } }, { "header": "Total" }],
+            "rows": [["Jan", "='Q1 data'!B1"], ["Data!B1", { "formula": "'Q1 data'!B2" }], ["Mar", "='Q1 data'!B3"]]
+          }
+        ],
+        "activeSheet": { "index": 1, "name": "Q1 data" },
+        "definedNames": [{ "name": "Months", "ref": "'Q1 data'!$A$1:$A$3" }, { "name": "Data", "ref": "OFFSET('Q1 data'!$B$1,0,0,3,1)" }],
+        "meta": { "creator": "Data!B1" }
+      },
+      "valid": true
+    },
+    {
+      "name": "remove: what read the sheet says so, and its old result is dropped",
+      "schema": {
+        "sheets": [
+          {
+            "name": "Report",
+            "cells": {
+              "A1": { "value": null, "formula": "Data!B1*2", "computedValue": 10, "format": { "bold": true } },
+              "A2": "=SUM(Data!B1:B3)",
+              "A3": { "value": null, "formula": "A6*2", "computedValue": 10 },
+              "A6": { "value": 5 }
+            },
+            "charts": [
+              { "type": "bar", "categories": "Data!A1:A3", "series": [{ "name": "S", "values": "'Data'!B1:B3" }], "position": { "from": "D2", "to": "J18" } }
+            ]
+          },
+          { "name": "Data", "cells": { "B1": { "value": 5 } } }
+        ],
+        "activeSheet": "Data",
+        "definedNames": [{ "name": "Months", "ref": "Data!$A$1:$A$3" }]
+      },
+      "op": { "type": "remove_sheet", "sheet": "Data" },
+      "result": {
+        "sheets": [
+          {
+            "name": "Report",
+            "cells": {
+              "A1": { "value": null, "formula": "#REF!B1*2", "format": { "bold": true } },
+              "A2": "=SUM(#REF!B1:B3)",
+              "A3": { "value": null, "formula": "A6*2", "computedValue": 10 },
+              "A6": { "value": 5 }
+            },
+            "charts": [
+              { "type": "bar", "categories": "#REF!A1:A3", "series": [{ "name": "S", "values": "#REF!B1:B3" }], "position": { "from": "D2", "to": "J18" } }
+            ]
+          }
+        ],
+        "definedNames": [{ "name": "Months", "ref": "#REF!$A$1:$A$3" }]
+      },
+      "valid": true
+    },
+    {
+      "name": "rename: the open sheet given as a name",
+      "schema": { "sheets": [{ "name": "One", "cells": { "B1": 1 } }, { "name": "Two", "cells": { "B1": 1 } }], "activeSheet": "Two" },
+      "op": { "type": "rename_sheet", "sheet": "Two", "name": "New" },
+      "result": { "sheets": [{ "name": "One", "cells": { "B1": 1 } }, { "name": "New", "cells": { "B1": 1 } }], "activeSheet": "New" },
+      "valid": true
+    },
+    {
+      "name": "remove: another sheet stays the open one",
+      "schema": { "sheets": [{ "name": "One", "cells": { "B1": 1 } }, { "name": "Two", "cells": { "B1": 1 } }], "activeSheet": "One" },
+      "op": { "type": "remove_sheet", "sheet": "Two" },
+      "result": { "sheets": [{ "name": "One", "cells": { "B1": 1 } }], "activeSheet": "One" },
+      "valid": true
+    },
+    {
+      "name": "a rename without a name changes nothing",
+      "schema": { "sheets": [{ "name": "One", "cells": { "A1": { "formula": "'Two'!A1" } } }, { "name": "Two", "cells": { "B1": 1 } }] },
+      "op": { "type": "rename_sheet", "sheet": "Two" },
+      "result": { "sheets": [{ "name": "One", "cells": { "A1": { "formula": "'Two'!A1" } } }, { "name": "Two", "cells": { "B1": 1 } }] },
+      "valid": true
+    },
+    {
+      "name": "of two sheets with one name a formula reads the first",
+      "schema": { "sheets": [{ "name": "One", "cells": { "A1": { "formula": "Two!A1" } } }, { "name": "Two", "cells": { "B1": 1 } }, { "name": "TWO", "cells": { "B1": 1 } }] },
+      "op": { "type": "remove_sheet", "sheet": "TWO" },
+      "result": { "sheets": [{ "name": "One", "cells": { "A1": { "formula": "Two!A1" } } }, { "name": "Two", "cells": { "B1": 1 } }] },
+      "valid": true
+    },
+    {
+      "name": "parts that are not what they should be are left alone",
+      "schema": {
+        "sheets": [
+          { "name": "One", "cells": { "A1": { "formula": 5 }, "A2": null }, "rows": "Two!A1", "columns": [null, { "validation": "Two!A1" }], "charts": [7, { "series": "Two!A1", "categories": 3 }, { "series": [null, { "values": 4 }] }], "dataValidations": [null, { "source": 5 }] },
+          { "name": "Two" }
+        ],
+        "definedNames": ["Two!A1", { "name": "x" }],
+        "activeSheet": 1
+      },
+      "op": { "type": "rename_sheet", "sheet": "Two", "name": "New" },
+      "result": {
+        "sheets": [
+          { "name": "One", "cells": { "A1": { "formula": 5 }, "A2": null }, "rows": "Two!A1", "columns": [null, { "validation": "Two!A1" }], "charts": [7, { "series": "Two!A1", "categories": 3 }, { "series": [null, { "values": 4 }] }], "dataValidations": [null, { "source": 5 }] },
+          { "name": "New" }
+        ],
+        "definedNames": ["Two!A1", { "name": "x" }],
+        "activeSheet": 1
+      },
+      "valid": false
+    }
+  ],
+  "lint": [
+    { "formula": "#REF!A1*2", "error": "#REF!" },
+    { "formula": "#REF!$A$1", "error": "#REF!" },
+    { "formula": "SUM(#REF!A1:B2)", "error": "#REF!" },
+    { "formula": "SUM(#REF!A1:#REF!B2)", "error": "#REF!" },
+    { "formula": "SUM(#REF!)+1", "error": "#REF!" },
+    { "formula": "#REF!", "error": "#REF!" },
+    { "formula": "IF(TRUE,1,#REF!A1)", "error": null },
+    { "formula": "IF(TRUE,1,SUM(#REF!A1:#REF!B2))", "error": null },
+    { "formula": "IF(TRUE,1,#REF!+1)", "error": null },
+    { "formula": "IF(#REF!A1,1,2)", "error": "#REF!" },
+    { "formula": "\"see #REF!A1\"", "error": null },
+    { "formula": "#OTHER!A1", "error": "#NAME?" }
+  ]
+}

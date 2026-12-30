@@ -14,11 +14,15 @@ namespace HolySheet\Workbook;
  */
 final class ChartRange
 {
+    /** The sheet of `#REF!A1:A3`, a range whose sheet was removed. */
+    private const LOST = '#REF!';
+
     /**
      * @param  int  $c1  0-based first column
      * @param  int  $r1  1-based first row
      * @param  int  $c2  0-based last column
      * @param  int  $r2  1-based last row
+     * @param  bool  $lost  the sheet it read was removed
      */
     public function __construct(
         public readonly string $sheet,
@@ -26,6 +30,7 @@ final class ChartRange
         public readonly int $r1,
         public readonly int $c2,
         public readonly int $r2,
+        private readonly bool $lost = false,
     ) {}
 
     /** Parse a range string, or null when it is not one. */
@@ -36,17 +41,20 @@ final class ChartRange
         }
         $ref = trim($ref);
         $sheet = $defaultSheet;
+        $lost = false;
         $bang = strrpos($ref, '!');
         if ($bang !== false) {
             $sheetPart = substr($ref, 0, $bang);
-            $ref = substr($ref, $bang + 1);
+            $range = substr($ref, $bang + 1);
             if (strlen($sheetPart) >= 2 && $sheetPart[0] === "'" && str_ends_with($sheetPart, "'")) {
                 $sheetPart = str_replace("''", "'", substr($sheetPart, 1, -1));
             }
             if ($sheetPart === '') {
                 return null;
             }
-            $sheet = $sheetPart;
+            $lost = strtoupper(substr($ref, 0, $bang + 1)) === self::LOST;
+            $sheet = $lost ? self::LOST : $sheetPart;
+            $ref = $range;
         }
         $ref = str_replace('$', '', $ref);
         $ends = explode(':', $ref);
@@ -59,7 +67,7 @@ final class ChartRange
             return null;
         }
 
-        return new self($sheet, min($a[0], $b[0]), min($a[1], $b[1]), max($a[0], $b[0]), max($a[1], $b[1]));
+        return new self($sheet, min($a[0], $b[0]), min($a[1], $b[1]), max($a[0], $b[0]), max($a[1], $b[1]), $lost);
     }
 
     /** 'Q3 Revenue'!$B$5:$B$7 */
@@ -68,7 +76,7 @@ final class ChartRange
         $from = '$'.CellAddress::letter($this->c1).'$'.$this->r1;
         $to = '$'.CellAddress::letter($this->c2).'$'.$this->r2;
 
-        return "'".str_replace("'", "''", $this->sheet)."'!".$from.($from === $to ? '' : ':'.$to);
+        return $this->sheetPrefix().$from.($from === $to ? '' : ':'.$to);
     }
 
     /** "B5:B7" on its own sheet, "'Data'!B5:B7" on another: the schema's form. */
@@ -78,7 +86,12 @@ final class ChartRange
         $to = CellAddress::letter($this->c2).$this->r2;
         $ref = $from === $to ? $from : $from.':'.$to;
 
-        return $this->sheet === $ownSheet ? $ref : "'".str_replace("'", "''", $this->sheet)."'!".$ref;
+        return $this->sheet === $ownSheet && ! $this->lost ? $ref : $this->sheetPrefix().$ref;
+    }
+
+    private function sheetPrefix(): string
+    {
+        return $this->lost ? self::LOST : "'".str_replace("'", "''", $this->sheet)."'!";
     }
 
     /** @return list<string> A1 addresses, row by row. */

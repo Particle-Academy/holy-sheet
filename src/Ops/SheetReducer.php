@@ -24,6 +24,9 @@ use HolySheet\Workbook\CellAddress;
  * The row and column ops move cells, merged regions and column widths. They do
  * not rewrite formula text: a formula that should follow an inserted row is a
  * change to that cell, and a diff records it as one.
+ *
+ * A sheet is only known by its name, so `rename_sheet` and `remove_sheet` do
+ * change what names it: see {@see SheetReferences}.
  */
 final class SheetReducer
 {
@@ -106,11 +109,16 @@ final class SheetReducer
 
         switch ($type) {
             case 'remove_sheet':
+                $schema = SheetReferences::retarget(['sheets' => $sheets] + $schema, $at, null);
+                $sheets = $schema['sheets'];
                 array_splice($sheets, $at, 1);
                 break;
 
             case 'rename_sheet':
-                $sheets[$at]['name'] = (string) ($op['name'] ?? $sheets[$at]['name']);
+                $name = (string) ($op['name'] ?? $sheets[$at]['name']);
+                $schema = SheetReferences::retarget(['sheets' => $sheets] + $schema, $at, $name);
+                $sheets = $schema['sheets'];
+                $sheets[$at]['name'] = $name;
                 break;
 
             case 'move_sheet':

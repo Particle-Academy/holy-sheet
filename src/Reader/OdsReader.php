@@ -468,7 +468,8 @@ final class OdsReader
     {
         $raw = trim($raw);
         if ($raw === '') return null;
-        if (preg_match('/^-?\d+$/', $raw) === 1) return (int) $raw;
+        // `+ 0`, not a cast: a cast makes 9223372036854775807 of anything larger.
+        if (preg_match('/^-?\d+$/', $raw) === 1) return $raw + 0;
 
         return is_numeric($raw) ? (float) $raw : null;
     }

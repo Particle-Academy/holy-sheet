@@ -33,6 +33,12 @@ final class NumFmtParser
         2 => '0.00',
         3 => '#,##0',
         4 => '#,##0.00',
+        // 5 to 8, 42 and 44 are the currency of whoever opens the file, which
+        // the file does not name. They read as the numbers they are.
+        5 => '#,##0',
+        6 => '#,##0',
+        7 => '#,##0.00',
+        8 => '#,##0.00',
         9 => '0%',
         10 => '0.00%',
         11 => '0.00E+00',
@@ -51,6 +57,10 @@ final class NumFmtParser
         38 => '#,##0 ;[Red](#,##0)',
         39 => '#,##0.00;(#,##0.00)',
         40 => '#,##0.00;[Red](#,##0.00)',
+        41 => '#,##0',
+        42 => '#,##0',
+        43 => '#,##0.00',
+        44 => '#,##0.00',
         45 => 'mm:ss',
         46 => '[h]:mm:ss',
         47 => 'mmss.0',
@@ -112,6 +122,21 @@ final class NumFmtParser
      * @return array{displayFormat:string,decimals?:int,currency?:string}|null
      */
     public static function parse(?string $formatCode): ?array
+    {
+        $parsed = self::describe($formatCode);
+
+        // `decimals` goes to 10. A code with more is kept as it is.
+        return ($parsed['decimals'] ?? 0) > 10 ? null : $parsed;
+    }
+
+    /** The code of a built-in number format, or null for an id that has none. */
+    public static function builtin(int $id): ?string
+    {
+        return self::BUILTIN[$id] ?? null;
+    }
+
+    /** @return array{displayFormat:string,decimals?:int,currency?:string}|null */
+    private static function describe(?string $formatCode): ?array
     {
         if ($formatCode === null) return null;
         $code = $formatCode;

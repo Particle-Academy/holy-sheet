@@ -329,7 +329,8 @@ final class OdsStyles
         if (isset($parts->number)) {
             $attrs = $parts->number->attributes(Ns::NUMBER);
             $places = $attrs['decimal-places'] ?? $attrs['min-decimal-places'] ?? null;
-            $decimals = $places !== null ? (int) (string) $places : null;
+            // Bounded: the writer writes one zero for each.
+            $decimals = $places !== null ? max(0, min(10, (int) (string) $places)) : null;
         }
 
         switch ($el->getName()) {

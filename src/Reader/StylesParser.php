@@ -52,10 +52,8 @@ final class StylesParser
                 $font = $fonts[$fontId] ?? null;
                 $fill = $fills[$fillId] ?? null;
                 $border = $borders[$borderId] ?? null;
-                $customCode = $numFmts[$numFmtId] ?? null;
-                $numFmtParsed = $customCode !== null
-                    ? NumFmtParser::parse($customCode)
-                    : NumFmtParser::parseBuiltin($numFmtId);
+                $customCode = $numFmts[$numFmtId] ?? NumFmtParser::builtin($numFmtId);
+                $numFmtParsed = NumFmtParser::parse($customCode);
                 // A code no displayFormat describes is kept verbatim, so it is
                 // reported (and written back) rather than silently lost. Excel's
                 // own limit is 255 characters, and so is the validator's: a

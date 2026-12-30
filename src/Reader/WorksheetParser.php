@@ -257,7 +257,8 @@ final class WorksheetParser
         if ($type === 'inlineStr') return $raw;
         // numeric default
         if ($raw === '') return null;
-        if (preg_match('/^-?\d+$/', $raw) === 1) return (int) $raw;
+        // `+ 0`, not a cast: a cast makes 9223372036854775807 of anything larger.
+        if (preg_match('/^-?\d+$/', $raw) === 1) return $raw + 0;
         if (is_numeric($raw)) return (float) $raw;
         return $raw;
     }

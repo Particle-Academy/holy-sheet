@@ -417,6 +417,13 @@ final class XlsxWriter
         $v = is_float($value)
             ? rtrim(rtrim(number_format($value, 14, '.', ''), '0'), '.')
             : (string) $value;
+        // 14 places are not enough for a number close to zero: 1.5e-20 was
+        // written as 0. Such a number is written with an exponent.
+        if (is_float($value) && abs((float) $v - $value) > abs($value) * 1e-12) {
+            [$digits, $exponent] = explode('e', sprintf('%.14e', $value));
+
+            return rtrim(rtrim($digits, '0'), '.').'E'.(int) $exponent;
+        }
 
         return $v === '' ? '0' : $v;
     }

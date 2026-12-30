@@ -21,8 +21,15 @@ final class NumFmtBuilder
         $df = $format->displayFormat;
         $decimals = $format->decimals;
 
-        if ($df === null || $df === 'auto' || $df === 'text') {
-            return null;
+        // Excel's own code for text: what is typed into the cell stays as typed.
+        if ($df === 'text') {
+            return '@';
+        }
+        if ($df === null || $df === 'auto') {
+            // Decimal places alone round what is shown. A `formatCode` has its own.
+            $alone = $decimals !== null && ($df === 'auto' || $format->formatCode === null || $format->formatCode === '');
+
+            return $alone ? ($decimals > 0 ? '0.'.str_repeat('0', $decimals) : '0') : null;
         }
 
         return match ($df) {

@@ -1,0 +1,1147 @@
+{
+  "about": "Every cell field and format the writer has, and every sheet field, written to .xlsx and read back. `reads` is what comes back (a format of displayFormat \"auto\" is left out of it); `why` is there when it is not what went in. `builtin` is a cell whose style names a built-in number format by its id, with no code in the file. Run by the PHP, Node and Python engines.",
+  "cells": [
+    {
+      "what": "text",
+      "cell": {
+        "value": "text"
+      },
+      "reads": {
+        "value": "text"
+      }
+    },
+    {
+      "what": "text with leading zeros",
+      "cell": {
+        "value": "007"
+      },
+      "reads": {
+        "value": "007"
+      }
+    },
+    {
+      "what": "text that is a number",
+      "cell": {
+        "value": "12"
+      },
+      "reads": {
+        "value": "12"
+      }
+    },
+    {
+      "what": "empty text",
+      "cell": {
+        "value": ""
+      },
+      "reads": {
+        "value": ""
+      }
+    },
+    {
+      "what": "spaces, lines and tabs",
+      "cell": {
+        "value": " two  spaces\nline\ttab "
+      },
+      "reads": {
+        "value": " two  spaces\nline\ttab "
+      }
+    },
+    {
+      "what": "text that begins with =",
+      "cell": {
+        "value": "=not a formula"
+      },
+      "reads": {
+        "value": "=not a formula"
+      }
+    },
+    {
+      "what": "markup in text",
+      "cell": {
+        "value": "<a & \"b\">"
+      },
+      "reads": {
+        "value": "<a & \"b\">"
+      }
+    },
+    {
+      "what": "a control character",
+      "cell": {
+        "value": "a\u0001b"
+      },
+      "reads": {
+        "value": "ab"
+      },
+      "why": "XML cannot hold it."
+    },
+    {
+      "what": "zero",
+      "cell": {
+        "value": 0
+      },
+      "reads": {
+        "value": 0
+      }
+    },
+    {
+      "what": "a negative number",
+      "cell": {
+        "value": -5
+      },
+      "reads": {
+        "value": -5
+      }
+    },
+    {
+      "what": "a decimal",
+      "cell": {
+        "value": 0.1
+      },
+      "reads": {
+        "value": 0.1
+      }
+    },
+    {
+      "what": "a small number",
+      "cell": {
+        "value": 1e-07
+      },
+      "reads": {
+        "value": 1e-07
+      }
+    },
+    {
+      "what": "a very small number",
+      "cell": {
+        "value": 1.5e-20
+      },
+      "reads": {
+        "value": 1.5e-20
+      }
+    },
+    {
+      "what": "a small number with many digits",
+      "cell": {
+        "value": 1.23456789012e-09
+      },
+      "reads": {
+        "value": 1.23456789012e-09
+      }
+    },
+    {
+      "what": "a negative very small number",
+      "cell": {
+        "value": -2.5e-200
+      },
+      "reads": {
+        "value": -2.5e-200
+      }
+    },
+    {
+      "what": "a whole number past 64 bits",
+      "cell": {
+        "value": 1e+21
+      },
+      "reads": {
+        "value": 1e+21
+      }
+    },
+    {
+      "what": "a negative whole number past 64 bits",
+      "cell": {
+        "value": -1e+21
+      },
+      "reads": {
+        "value": -1e+21
+      }
+    },
+    {
+      "what": "a large decimal",
+      "cell": {
+        "value": 1234567.891234
+      },
+      "reads": {
+        "value": 1234567.891234
+      }
+    },
+    {
+      "what": "a number of more than 14 decimal places",
+      "cell": {
+        "value": 0.1234567890123456
+      },
+      "reads": {
+        "value": 0.12345678901235
+      },
+      "why": "A number is written with 14 decimal places; a spreadsheet keeps 15 digits."
+    },
+    {
+      "what": "true",
+      "cell": {
+        "value": true
+      },
+      "reads": {
+        "value": true
+      }
+    },
+    {
+      "what": "false",
+      "cell": {
+        "value": false
+      },
+      "reads": {
+        "value": false
+      }
+    },
+    {
+      "what": "a formula and its result",
+      "cell": {
+        "formula": "1+1",
+        "computedValue": 2
+      },
+      "reads": {
+        "value": null,
+        "formula": "1+1",
+        "computedValue": 2
+      }
+    },
+    {
+      "what": "a formula with a very small result",
+      "cell": {
+        "formula": "A9",
+        "computedValue": 1.5e-20
+      },
+      "reads": {
+        "value": null,
+        "formula": "A9",
+        "computedValue": 1.5e-20
+      }
+    },
+    {
+      "what": "a formula with no result",
+      "cell": {
+        "formula": "A9"
+      },
+      "reads": {
+        "value": null,
+        "formula": "A9"
+      }
+    },
+    {
+      "what": "bold",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "bold": true
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "bold": true
+        }
+      }
+    },
+    {
+      "what": "italic",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "italic": true
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "italic": true
+        }
+      }
+    },
+    {
+      "what": "left",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "textAlign": "left"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "textAlign": "left"
+        }
+      }
+    },
+    {
+      "what": "center",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "textAlign": "center"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "textAlign": "center"
+        }
+      }
+    },
+    {
+      "what": "right",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "textAlign": "right"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "textAlign": "right"
+        }
+      }
+    },
+    {
+      "what": "auto",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "auto"
+        }
+      },
+      "reads": {
+        "value": 1234.567
+      },
+      "why": "It is what a cell with no format has."
+    },
+    {
+      "what": "text format",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "text"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "text"
+        }
+      }
+    },
+    {
+      "what": "text in a text format",
+      "cell": {
+        "value": "012",
+        "format": {
+          "displayFormat": "text"
+        }
+      },
+      "reads": {
+        "value": "012",
+        "format": {
+          "displayFormat": "text"
+        }
+      }
+    },
+    {
+      "what": "number",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "number"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "number",
+          "decimals": 0
+        }
+      },
+      "why": "The default is written out."
+    },
+    {
+      "what": "number, 3 places",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "number",
+          "decimals": 3
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "number",
+          "decimals": 3
+        }
+      }
+    },
+    {
+      "what": "percentage",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "percentage"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "percentage",
+          "decimals": 1
+        }
+      },
+      "why": "The default is written out."
+    },
+    {
+      "what": "percentage, no places",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "percentage",
+          "decimals": 0
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "percentage",
+          "decimals": 0
+        }
+      }
+    },
+    {
+      "what": "currency",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "currency"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 2,
+          "currency": "USD"
+        }
+      },
+      "why": "The defaults are written out."
+    },
+    {
+      "what": "currency, NZD",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 2,
+          "currency": "NZD"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 2,
+          "currency": "NZD"
+        }
+      }
+    },
+    {
+      "what": "date",
+      "cell": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date"
+        }
+      },
+      "reads": {
+        "value": "2024-05-05",
+        "format": {
+          "displayFormat": "date"
+        }
+      }
+    },
+    {
+      "what": "date with a time",
+      "cell": {
+        "value": "2024-05-05T18:00:00Z",
+        "format": {
+          "displayFormat": "date"
+        }
+      },
+      "reads": {
+        "value": "2024-05-05T18:00:00Z",
+        "format": {
+          "displayFormat": "date"
+        }
+      }
+    },
+    {
+      "what": "datetime",
+      "cell": {
+        "value": "2024-05-05T18:00:01Z",
+        "format": {
+          "displayFormat": "datetime"
+        }
+      },
+      "reads": {
+        "value": "2024-05-05T18:00:01Z",
+        "format": {
+          "displayFormat": "datetime"
+        }
+      }
+    },
+    {
+      "what": "datetime with a time zone",
+      "cell": {
+        "value": "2024-05-05T18:00:00+02:00",
+        "format": {
+          "displayFormat": "datetime"
+        }
+      },
+      "reads": {
+        "value": "2024-05-05T16:00:00Z",
+        "format": {
+          "displayFormat": "datetime"
+        }
+      },
+      "why": "A spreadsheet date has no time zone; it is written in UTC."
+    },
+    {
+      "what": "decimal places alone",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "decimals": 2
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "displayFormat": "number",
+          "decimals": 2
+        }
+      },
+      "why": "The code 0.00 reads as a number, which also shows thousands separators."
+    },
+    {
+      "what": "a currency with no display format",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "currency": "EUR"
+        }
+      },
+      "reads": {
+        "value": 1234.567
+      },
+      "why": "It says nothing without displayFormat: \"currency\"."
+    },
+    {
+      "what": "a format code",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "formatCode": "0.000 \"kg\""
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "formatCode": "0.000 \"kg\""
+        }
+      }
+    },
+    {
+      "what": "more than 10 decimal places",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "formatCode": "0.000000000000"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "formatCode": "0.000000000000"
+        }
+      }
+    },
+    {
+      "what": "a percentage of more than 10 decimal places",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "formatCode": "0.00000000000%"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "formatCode": "0.00000000000%"
+        }
+      }
+    },
+    {
+      "what": "color",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "color": "#112233"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "color": "#112233"
+        }
+      }
+    },
+    {
+      "what": "backgroundColor",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "backgroundColor": "#AABBCC"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "backgroundColor": "#AABBCC"
+        }
+      }
+    },
+    {
+      "what": "fontSize",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "fontSize": 14
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "fontSize": 14
+        }
+      }
+    },
+    {
+      "what": "fontSize 11",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "fontSize": 11
+        }
+      },
+      "reads": {
+        "value": 1234.567
+      },
+      "why": "It is the default size of a file."
+    },
+    {
+      "what": "a border",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "borderTop": "#FF0000"
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "borderTop": "#FF0000"
+        }
+      }
+    },
+    {
+      "what": "a double border",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "borderRight": {
+            "style": "double",
+            "color": "#00FF00"
+          }
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "borderRight": {
+            "style": "double",
+            "color": "#00FF00"
+          }
+        }
+      }
+    },
+    {
+      "what": "a medium border",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "borderLeft": {
+            "style": "medium",
+            "color": "#123456"
+          }
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "borderLeft": {
+            "style": "medium",
+            "color": "#123456"
+          }
+        }
+      }
+    },
+    {
+      "what": "a thick border",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "borderLeft": {
+            "style": "thick",
+            "color": "#123456"
+          }
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "borderLeft": {
+            "style": "thick",
+            "color": "#123456"
+          }
+        }
+      }
+    },
+    {
+      "what": "a dotted border",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "borderLeft": {
+            "style": "dotted",
+            "color": "#123456"
+          }
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "borderLeft": {
+            "style": "dotted",
+            "color": "#123456"
+          }
+        }
+      }
+    },
+    {
+      "what": "a border with no color",
+      "cell": {
+        "value": 1234.567,
+        "format": {
+          "borderBottom": {
+            "style": "dashed"
+          }
+        }
+      },
+      "reads": {
+        "value": 1234.567,
+        "format": {
+          "borderBottom": {
+            "style": "dashed",
+            "color": "#000000"
+          }
+        }
+      },
+      "why": "The default is written out."
+    },
+    {
+      "what": "a comment",
+      "cell": {
+        "value": 1,
+        "comment": {
+          "text": "one\ntwo",
+          "author": "A"
+        }
+      },
+      "reads": {
+        "value": 1,
+        "comment": {
+          "text": "one\ntwo",
+          "author": "A"
+        }
+      }
+    },
+    {
+      "what": "a comment with no author",
+      "cell": {
+        "value": 1,
+        "comment": {
+          "text": "t"
+        }
+      },
+      "reads": {
+        "value": 1,
+        "comment": {
+          "text": "t",
+          "author": "Author"
+        }
+      },
+      "why": "The file must name one."
+    },
+    {
+      "what": "a comment color",
+      "cell": {
+        "value": 1,
+        "comment": {
+          "text": "t",
+          "author": "A",
+          "color": "#FF0000"
+        }
+      },
+      "reads": {
+        "value": 1,
+        "comment": {
+          "text": "t",
+          "author": "A"
+        }
+      },
+      "why": "It is not written: a file holds it in the drawing of the note, not in the note."
+    },
+    {
+      "what": "a format with no value",
+      "cell": {
+        "value": null,
+        "format": {
+          "bold": true
+        }
+      },
+      "reads": {
+        "value": null,
+        "format": {
+          "bold": true
+        }
+      }
+    }
+  ],
+  "sheets": [
+    {
+      "what": "mergedRegions",
+      "sheet": {
+        "mergedRegions": [
+          {
+            "start": "A3",
+            "end": "B4"
+          }
+        ]
+      },
+      "reads": {
+        "mergedRegions": [
+          {
+            "start": "A3",
+            "end": "B4"
+          }
+        ]
+      }
+    },
+    {
+      "what": "columnWidths",
+      "sheet": {
+        "columnWidths": {
+          "1": 140,
+          "3": 33
+        }
+      },
+      "reads": {
+        "columnWidths": {
+          "1": 140,
+          "3": 33
+        }
+      }
+    },
+    {
+      "what": "rowHeights",
+      "sheet": {
+        "rowHeights": {
+          "1": 40
+        }
+      },
+      "reads": {
+        "rowHeights": {
+          "1": 40
+        }
+      }
+    },
+    {
+      "what": "frozenRows and frozenCols",
+      "sheet": {
+        "frozenRows": 1,
+        "frozenCols": 2
+      },
+      "reads": {
+        "frozenRows": 1,
+        "frozenCols": 2
+      }
+    },
+    {
+      "what": "print",
+      "sheet": {
+        "print": {
+          "orientation": "landscape",
+          "fitToWidth": true,
+          "footer": {
+            "left": "a & b",
+            "center": "{page}/{pages}"
+          }
+        }
+      },
+      "reads": {
+        "print": {
+          "orientation": "landscape",
+          "fitToWidth": true,
+          "footer": {
+            "left": "a & b",
+            "center": "{page}/{pages}"
+          }
+        }
+      }
+    },
+    {
+      "what": "fitToPage",
+      "sheet": {
+        "print": {
+          "fitToPage": true
+        }
+      },
+      "reads": {
+        "print": {
+          "fitToPage": true
+        }
+      }
+    },
+    {
+      "what": "charts",
+      "sheet": {
+        "charts": [
+          {
+            "type": "bar",
+            "title": "T",
+            "series": [
+              {
+                "name": "n",
+                "values": "A2:B2",
+                "color": "#112233"
+              }
+            ],
+            "position": {
+              "from": "D1",
+              "to": "H9"
+            },
+            "dataLabels": true
+          }
+        ]
+      },
+      "reads": {
+        "charts": [
+          {
+            "type": "bar",
+            "title": "T",
+            "series": [
+              {
+                "name": "n",
+                "values": "A2:B2",
+                "color": "#112233"
+              }
+            ],
+            "position": {
+              "from": "D1",
+              "to": "H9"
+            },
+            "dataLabels": true
+          }
+        ]
+      }
+    },
+    {
+      "what": "dataValidations",
+      "sheet": {
+        "dataValidations": [
+          {
+            "range": "A2:A9",
+            "type": "list",
+            "values": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      },
+      "reads": {},
+      "why": "It is written, and not read back."
+    }
+  ],
+  "builtin": [
+    {
+      "id": 1,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": 2,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 3,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": 4,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 9,
+      "format": {
+        "displayFormat": "percentage",
+        "decimals": 0
+      }
+    },
+    {
+      "id": 10,
+      "format": {
+        "displayFormat": "percentage",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 5,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": 6,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": 41,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": 42,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 0
+      }
+    },
+    {
+      "id": 7,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 8,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 39,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 40,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 43,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 44,
+      "format": {
+        "displayFormat": "number",
+        "decimals": 2
+      }
+    },
+    {
+      "id": 37,
+      "format": {
+        "formatCode": "#,##0 ;(#,##0)"
+      }
+    },
+    {
+      "id": 38,
+      "format": {
+        "formatCode": "#,##0 ;[Red](#,##0)"
+      }
+    },
+    {
+      "id": 11,
+      "format": {
+        "formatCode": "0.00E+00"
+      }
+    },
+    {
+      "id": 12,
+      "format": {
+        "formatCode": "# ?/?"
+      }
+    },
+    {
+      "id": 13,
+      "format": {
+        "formatCode": "# ??/??"
+      }
+    },
+    {
+      "id": 48,
+      "format": {
+        "formatCode": "##0.0E+0"
+      }
+    },
+    {
+      "id": 49,
+      "format": {
+        "displayFormat": "text"
+      }
+    }
+  ]
+}

@@ -128,6 +128,7 @@
         "value": 1.23456789012e-09
       }
     },
+    {"what": "a small number half way between two", "cell": {"value": 2.384185791015625e-7}, "reads": {"value": 2.38418579101562e-7}, "why": "15 digits are written, and a tie goes to the even one."},
     {
       "what": "a negative very small number",
       "cell": {

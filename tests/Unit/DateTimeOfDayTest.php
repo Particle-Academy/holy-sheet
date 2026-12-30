@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+use HolySheet\Agent;
+
+/**
+ * A date cell keeps the whole value the file has. The time of day of a number
+ * formatted as a date was lost on reading and again on writing, and text in a
+ * date-formatted cell was written as day zero.
+ *
+ * tests/fixtures/date-time/cases.json is run by all three engines.
+ */
+
+function dateTimeFixture(string $key): array
+{
+    return json_decode((string) file_get_contents(__DIR__.'/../fixtures/date-time/cases.json'), true, flags: JSON_THROW_ON_ERROR)[$key];
+}
+
+/** @return array<string,array{0:array<string,mixed>}> */
+function dateTimeCases(): array
+{
+    $cases = dateTimeFixture('cases');
+
+    return array_combine(array_column($cases, 'what'), array_map(static fn (array $c): array => [$c], $cases));
+}
+
+function dateTimeSheetXml(string $bytes): string
+{
+    $path = (string) tempnam(sys_get_temp_dir(), 'hsdt');
+    file_put_contents($path, $bytes);
+    $zip = new ZipArchive();
+    $zip->open($path);
+    $xml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+    $zip->close();
+    unlink($path);
+
+    return $xml;
+}
+
+function dateTimeWrite(array $cell): string
+{
+    return Agent::toBytes(['sheets' => [['name' => 'S', 'cells' => ['A1' => $cell]]]]);
+}
+
+it('has the shared cases', fn () => expect(count(dateTimeCases()))->toBeGreaterThan(15));
+
+it('keeps the value of a date cell, read and written again', function (array $case) {
+    $read = Agent::read(dateTimeWrite(['value' => $case['write'], 'format' => ['formatCode' => $case['code']]]));
+
+    expect($read['sheets'][0]['cells']['A1'])->toEqual(['value' => $case['read'], 'format' => ['displayFormat' => $case['displayFormat']]])
+        ->and(is_string($read['sheets'][0]['cells']['A1']['value']))->toBe(is_string($case['read']))
+        ->and(Agent::validate($read))->toBe([]);
+
+    $again = Agent::toBytes($read);
+    expect(Agent::read($again)['sheets'])->toEqual($read['sheets']);
+    if ($case['serial'] !== null) {
+        expect(dateTimeSheetXml($again))->toContain('<v>'.$case['serial'].'</v>');
+    }
+})->with(dateTimeCases());
+
+it('keeps the stored result of a date formula the same way', function (array $case) {
+    $read = Agent::read(dateTimeWrite(['value' => null, 'formula' => 'B1', 'computedValue' => $case['write'], 'format' => ['formatCode' => $case['code']]]));
+
+    expect($read['sheets'][0]['cells']['A1']['computedValue'])->toEqual($case['read'])
+        ->and(Agent::read(Agent::toBytes($read))['sheets'])->toEqual($read['sheets']);
+})->with(dateTimeCases());
+
+it('writes a stored formula result with its type, and reads it back', function (mixed $value, string $type) {
+    $bytes = dateTimeWrite(['value' => null, 'formula' => 'B1', 'computedValue' => $value]);
+
+    expect(dateTimeSheetXml($bytes))->toContain('<c r="A1"'.($type === '' ? '' : ' t="'.$type.'"').'><f>')
+        ->and(Agent::read($bytes)['sheets'][0]['cells']['A1']['computedValue'])->toBe($value);
+})->with(fn () => array_map(static fn (array $r): array => [$r['value'], $r['type']], dateTimeFixture('results')));
+
+it('takes a bare compact date in a date column, and leaves the same text alone in an object cell', function () {
+    $sheet = static fn (mixed $cell): array => ['sheets' => [['name' => 'S', 'columns' => [['header' => 'D', 'type' => 'date']], 'rows' => [[$cell]]]]];
+
+    expect(Agent::read(Agent::toBytes($sheet('20240505')))['sheets'][0]['cells']['A2']['value'])->toBe('2024-05-05')
+        ->and(Agent::read(Agent::toBytes($sheet(['value' => '20240505'])))['sheets'][0]['cells']['A2']['value'])->toBe('20240505');
+});
+
+it('gives document exchange the time of a date cell, shown as its day', function () {
+    $read = Agent::read(dateTimeWrite(['value' => 1234.5, 'format' => ['formatCode' => 'yyyy-mm-dd']]));
+    $cell = HolySheet\Exchange\Extractor::toPortable($read, 'S!A1')['content']['items'][0]['rows'][0]['cells'][0] ?? null;
+
+    expect($cell)->toMatchArray(['t' => 'datetime', 'v' => '1903-05-18T12:00:00Z', 'format' => ['kind' => 'date'], 'text' => '1903-05-18']);
+});

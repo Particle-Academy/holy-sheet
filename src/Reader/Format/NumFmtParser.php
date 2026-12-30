@@ -262,7 +262,9 @@ final class NumFmtParser
                 $end = strpos($code, $ch === '"' ? '"' : ']', $i + 1);
                 if ($end === false) break;
                 $text = substr($code, $i + 1, $end - $i - 1);
-                if ($first && $ch === '"') {
+                if ($ch === '[' && preg_match('/^(h+|m+|s+)$/iD', $text) === 1) {
+                    $bare .= $text; // elapsed time, `[h]:mm`
+                } elseif ($first && $ch === '"') {
                     $signs[] = [$text, null];
                 } elseif ($first && str_starts_with($text, '$')) {
                     $dash = strpos($text, '-');

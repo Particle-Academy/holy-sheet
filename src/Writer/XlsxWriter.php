@@ -363,6 +363,9 @@ final class XlsxWriter
         return $out === '' || $out === '-0' ? '0' : $out;
     }
 
+    /** The error values a spreadsheet stores as errors rather than text. */
+    private const ERRORS = ['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A'];
+
     private function cellXml(Cell $cell, StylesRegistry $styles): string
     {
         $ref = $cell->address;
@@ -374,8 +377,15 @@ final class XlsxWriter
             // Already canonical (no leading "="): Cell::canonicalFormula().
             $f = $this->escape($cell->formula);
             $cached = $cell->cachedValue ?? $cell->value;
-            $v = $cached !== null ? '<v>'.$this->escape((string) $cached).'</v>' : '';
-            return "<c r=\"{$ref}\"{$sAttr}><f>{$f}</f>{$v}</c>";
+            // A result says its type. Without `t` it is a number, and `<v>abc</v>`
+            // in a numeric cell is a file Excel offers to repair.
+            [$t, $v] = match (true) {
+                $cached === null => ['', ''],
+                is_bool($cached) => [' t="b"', '<v>'.($cached ? '1' : '0').'</v>'],
+                is_string($cached) => [in_array($cached, self::ERRORS, true) ? ' t="e"' : ' t="str"', '<v>'.$this->escape($cached).'</v>'],
+                default => ['', '<v>'.self::number($cached).'</v>'],
+            };
+            return "<c r=\"{$ref}\"{$sAttr}{$t}><f>{$f}</f>{$v}</c>";
         }
 
         if ($type === 'inlineStr') {
@@ -392,8 +402,12 @@ final class XlsxWriter
             return "<c r=\"{$ref}\"{$sAttr}/>";
         }
 
-        $value = $cell->value;
+        return "<c r=\"{$ref}\"{$sAttr}><v>".self::number($cell->value).'</v></c>';
+    }
 
+    /** A number as the text of its `<v>`. */
+    private static function number(int|float|string $value): string
+    {
         // NAN/INF have no `<v>` representation -- "NAN" in a cell is a corrupt
         // sheet, not a big number. The Node port makes the same substitution.
         if (is_float($value) && ! is_finite($value)) {
@@ -403,8 +417,8 @@ final class XlsxWriter
         $v = is_float($value)
             ? rtrim(rtrim(number_format($value, 14, '.', ''), '0'), '.')
             : (string) $value;
-        if ($v === '') $v = '0';
-        return "<c r=\"{$ref}\"{$sAttr}><v>{$v}</v></c>";
+
+        return $v === '' ? '0' : $v;
     }
 
     private function commentsXml(Sheet $sheet): string

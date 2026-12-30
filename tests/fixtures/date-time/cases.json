@@ -1,0 +1,243 @@
+{
+  "about": "A cell written with the value `write` and the number format `code` reads back as `read` under `displayFormat`. Written again, the file holds `serial` (null: not compared). Run by the PHP, Node and Python engines. `results` are stored formula results in a cell with no format: `type` is the cell type the file gives the value.",
+  "cases": [
+    {
+      "what": "a whole day",
+      "write": 1234,
+      "code": "yyyy-mm-dd",
+      "read": "1903-05-18",
+      "displayFormat": "date",
+      "serial": "1234"
+    },
+    {
+      "what": "a time of day in a date format",
+      "write": 1234.5,
+      "code": "yyyy-mm-dd",
+      "read": "1903-05-18T12:00:00Z",
+      "displayFormat": "date",
+      "serial": "1234.5"
+    },
+    {
+      "what": "another date format",
+      "write": 45417.75,
+      "code": "dd/mm/yyyy",
+      "read": "2024-05-05T18:00:00Z",
+      "displayFormat": "date",
+      "serial": "45417.75"
+    },
+    {
+      "what": "one second past midnight",
+      "write": 45417.00001157408,
+      "code": "yyyy-mm-dd",
+      "read": "2024-05-05T00:00:01Z",
+      "displayFormat": "date",
+      "serial": null
+    },
+    {
+      "what": "less than half a second past midnight",
+      "write": 45417.000001,
+      "code": "yyyy-mm-dd",
+      "read": "2024-05-05",
+      "displayFormat": "date",
+      "serial": "45417"
+    },
+    {
+      "what": "less than half a second before midnight",
+      "write": 45417.999999,
+      "code": "yyyy-mm-dd",
+      "read": "2024-05-06",
+      "displayFormat": "date",
+      "serial": "45418"
+    },
+    {
+      "what": "before the first day",
+      "write": -1.5,
+      "code": "yyyy-mm-dd",
+      "read": "1899-12-28T12:00:00Z",
+      "displayFormat": "date",
+      "serial": "-1.5"
+    },
+    {
+      "what": "a date and time format",
+      "write": 1234.5,
+      "code": "yyyy-mm-dd hh:mm:ss",
+      "read": "1903-05-18T12:00:00Z",
+      "displayFormat": "datetime",
+      "serial": "1234.5"
+    },
+    {
+      "what": "a time alone",
+      "write": 0.25,
+      "code": "h:mm",
+      "read": "1899-12-30T06:00:00Z",
+      "displayFormat": "datetime",
+      "serial": "0.25"
+    },
+    {
+      "what": "hours that go past 24",
+      "write": 1.5,
+      "code": "[h]:mm",
+      "read": "1899-12-31T12:00:00Z",
+      "displayFormat": "datetime",
+      "serial": "1.5"
+    },
+    {
+      "what": "minutes that go past 60",
+      "write": 1.5,
+      "code": "[mm]:ss",
+      "read": "1899-12-31T12:00:00Z",
+      "displayFormat": "datetime",
+      "serial": "1.5"
+    },
+    {
+      "what": "the last second a date can hold",
+      "write": 2958465.5,
+      "code": "yyyy-mm-dd",
+      "read": "9999-12-31T12:00:00Z",
+      "displayFormat": "date",
+      "serial": "2958465.5"
+    },
+    {
+      "what": "a number no date can hold",
+      "write": 2958466,
+      "code": "yyyy-mm-dd",
+      "read": 2958466,
+      "displayFormat": "date",
+      "serial": "2958466"
+    },
+    {
+      "what": "a number far past any date",
+      "write": 1000000000000000.0,
+      "code": "yyyy-mm-dd hh:mm:ss",
+      "read": 1000000000000000.0,
+      "displayFormat": "datetime",
+      "serial": null
+    },
+    {
+      "what": "a negative number no date can hold",
+      "write": -800000,
+      "code": "yyyy-mm-dd",
+      "read": -800000,
+      "displayFormat": "date",
+      "serial": "-800000"
+    },
+    {
+      "what": "text",
+      "write": "TBD",
+      "code": "yyyy-mm-dd",
+      "read": "TBD",
+      "displayFormat": "date",
+      "serial": null
+    },
+    {
+      "what": "text that is a number",
+      "write": "42",
+      "code": "yyyy-mm-dd",
+      "read": "42",
+      "displayFormat": "date",
+      "serial": null
+    },
+    {
+      "what": "text with leading zeros",
+      "write": "007",
+      "code": "yyyy-mm-dd hh:mm:ss",
+      "read": "007",
+      "displayFormat": "datetime",
+      "serial": null
+    },
+    {
+      "what": "text a date parser accepts: 12 rooms",
+      "write": "12 rooms",
+      "code": "yyyy-mm-dd",
+      "read": "12 rooms",
+      "displayFormat": "date",
+      "serial": null
+    },
+    {
+      "what": "text a date parser accepts: Room 12",
+      "write": "Room 12",
+      "code": "yyyy-mm-dd",
+      "read": "Room 12",
+      "displayFormat": "date",
+      "serial": null
+    },
+    {
+      "what": "text a date parser accepts: 10:30",
+      "write": "10:30",
+      "code": "yyyy-mm-dd",
+      "read": "10:30",
+      "displayFormat": "date",
+      "serial": null
+    },
+    {
+      "what": "text a date parser accepts: x",
+      "write": "x",
+      "code": "yyyy-mm-dd",
+      "read": "x",
+      "displayFormat": "date",
+      "serial": null
+    },
+    {
+      "what": "text a date parser accepts: EST",
+      "write": "EST",
+      "code": "yyyy-mm-dd",
+      "read": "EST",
+      "displayFormat": "date",
+      "serial": null
+    },
+    {
+      "what": "text a date parser accepts: 4 days",
+      "write": "4 days",
+      "code": "yyyy-mm-dd",
+      "read": "4 days",
+      "displayFormat": "date",
+      "serial": null
+    }
+  ],
+  "results": [
+    {
+      "value": 12.5,
+      "type": ""
+    },
+    {
+      "value": 7,
+      "type": ""
+    },
+    {
+      "value": true,
+      "type": "b"
+    },
+    {
+      "value": false,
+      "type": "b"
+    },
+    {
+      "value": "abc",
+      "type": "str"
+    },
+    {
+      "value": "007",
+      "type": "str"
+    },
+    {
+      "value": "12",
+      "type": "str"
+    },
+    {
+      "value": "a < b & c",
+      "type": "str"
+    },
+    {
+      "value": "#N/A",
+      "type": "e"
+    },
+    {
+      "value": "#DIV/0!",
+      "type": "e"
+    },
+    {
+      "value": "#hashtag",
+      "type": "str"
+    }
+  ]
+}

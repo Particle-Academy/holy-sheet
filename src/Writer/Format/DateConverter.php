@@ -41,6 +41,21 @@ final class DateConverter
         return (float) $days;
     }
 
+    /**
+     * Whether a date cell's value is a date to convert. Text that is not one
+     * (`"TBD"`, `"007"`) is text the cell holds: as a serial it would be day zero.
+     */
+    public static function isDate(mixed $value): bool
+    {
+        return $value instanceof DateTimeInterface
+            || (is_string($value) && !is_numeric(trim($value))
+                // PHP reads any time zone letter as a date: "x" and "EST" are now.
+                && preg_match('/\d|now|today|tomorrow|yesterday|midnight|noon|day\b|next|last|first/i', $value) === 1
+                // "4 days" and "10:30" are durations here, not days from today.
+                && preg_match('/^\s*\d+(\s*[a-z]+|(:\d+)+)\s*$/iD', $value) !== 1
+                && self::parseString($value) !== null);
+    }
+
     private static function parseString(string $value): ?DateTimeImmutable
     {
         $value = trim($value);

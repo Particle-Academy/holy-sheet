@@ -455,8 +455,10 @@ final class Extractor
             \is_int($value), \is_float($value) => is_finite((float) $value) ? ['t' => 'number', 'v' => $value] : ['t' => 'error', 'v' => '#NUM!'],
             ! \is_string($value) => ['t' => 'empty'],
             $hasFormula && \in_array($value, self::ERRORS, true) => ['t' => 'error', 'v' => $value],
-            $display === 'date' && Portable::isDate($value) => ['t' => 'date', 'v' => $value],
-            $display === 'datetime' && Portable::isDateTime($value) => ['t' => 'datetime', 'v' => $value],
+            // The value's own shape says which: a date format shows the day of a
+            // value that also has a time.
+            ($display === 'date' || $display === 'datetime') && Portable::isDate($value) => ['t' => 'date', 'v' => $value],
+            ($display === 'date' || $display === 'datetime') && Portable::isDateTime($value) => ['t' => 'datetime', 'v' => $value],
             default => ['t' => 'string', 'v' => $value],
         };
         if ($hasFormula) {

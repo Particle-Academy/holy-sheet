@@ -346,7 +346,7 @@ final class OdsReader
                 $value = $read['value'];
                 if ($read['seconds'] !== null) {
                     // A date or time value always has a date or datetime format by now.
-                    $value = gmdate($format?->displayFormat === 'date' ? 'Y-m-d' : 'Y-m-d\TH:i:s\Z', $read['seconds']);
+                    $value = gmdate($format?->displayFormat === 'date' && $read['seconds'] % 86400 === 0 ? 'Y-m-d' : 'Y-m-d\TH:i:s\Z', $read['seconds']);
                 }
                 $state['cells'][$address] = new Cell(
                     address: $address,

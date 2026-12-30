@@ -345,8 +345,8 @@ it('rounds half a second up, applies offsets, and lets the cell currency beat th
         // banker's rounding gets 2024-12-31T23:59:59Z here.
         'D1' => ['value' => '2025-01-01T00:00:00Z', 'format' => ['displayFormat' => 'datetime']],
         'E1' => ['value' => '1899-12-30T00:00:03Z', 'format' => ['displayFormat' => 'datetime']],
-        // A date-only data style shows the day of a value that has a time.
-        'F1' => ['value' => '2024-05-05', 'format' => ['displayFormat' => 'date']],
+        // A date-only data style shows the day; the value still has its time.
+        'F1' => ['value' => '2024-05-05T18:00:00Z', 'format' => ['displayFormat' => 'date']],
         'G1' => ['value' => 1200, 'format' => ['displayFormat' => 'currency', 'currency' => 'JPY']],
         'H1' => ['value' => 0.5, 'format' => ['displayFormat' => 'percentage']],
         'I1' => ['value' => 1500.0],

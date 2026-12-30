@@ -165,8 +165,8 @@ final class WorkbookSchema
 
     private static function dateOrValue(string|int|float|bool|null $value, ?CellFormat $format, bool $date1904): string|int|float|bool|null
     {
-        if ($format !== null && in_array($format->displayFormat, ['date', 'datetime'], true) && is_numeric($value)) {
-            return DateInverter::toIso((float) $value, $format->displayFormat === 'datetime', $date1904);
+        if ($format !== null && in_array($format->displayFormat, ['date', 'datetime'], true) && (is_int($value) || is_float($value))) {
+            return DateInverter::valueOf($value, $format->displayFormat === 'datetime', $date1904) ?? $value;
         }
 
         return $value;

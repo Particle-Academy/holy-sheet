@@ -428,9 +428,8 @@ final class Normalizer
     private function coerceCached(mixed $cached, ?CellFormat $format): mixed
     {
         $df = $format?->displayFormat;
-        if (($df === 'date' || $df === 'datetime')
-            && ($cached instanceof DateTimeInterface || (is_string($cached) && trim($cached) !== ''))) {
-            return DateConverter::toSerial($cached, $df === 'datetime');
+        if (($df === 'date' || $df === 'datetime') && DateConverter::isDate($cached)) {
+            return DateConverter::toSerial($cached, true);
         }
 
         return $cached;
@@ -626,10 +625,12 @@ final class Normalizer
         if ($value === null) return null;
 
         $df = $format?->displayFormat;
-        if ($df === 'date' || $df === 'datetime') {
-            if ($value instanceof DateTimeInterface || (is_string($value) && trim($value) !== '')) {
-                return DateConverter::toSerial($value, $df === 'datetime');
-            }
+        if (($df === 'date' || $df === 'datetime')
+            // A bare "20240505" is a compact date; in an object cell it is that text.
+            && (DateConverter::isDate($value) || (!$explicit && is_string($value) && preg_match('/^(19|20)[0-9]{6}$/D', $value) === 1))) {
+            // With its time of day, under `date` too: that format shows the day
+            // and says nothing about the rest of the value.
+            return DateConverter::toSerial($value, true);
         }
 
         if ($explicit && is_string($value)) {

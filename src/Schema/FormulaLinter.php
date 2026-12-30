@@ -259,6 +259,21 @@ final class FormulaLinter
                 $tokens[] = ['type' => 'IDENT', 'value' => substr($src, $start, $i - $start)];
                 continue;
             }
+            // #REF!A1, a reference whose sheet was removed. Read as a sheet that
+            // cannot be there ("?" is not allowed in a name), so it is #REF!
+            // where it is used and nothing in the IF branch not taken.
+            if ($ch === '#' && strtoupper(substr($src, $i, 5)) === '#REF!') {
+                $i += 5;
+                // SUM(#REF!A1:#REF!B2) is one range on one lost sheet.
+                if ($tokens === [] || end($tokens) !== ['type' => 'OP', 'value' => ':']) {
+                    $tokens[] = ['type' => 'SHEET', 'value' => '#REF?'];
+                    $tokens[] = ['type' => 'OP', 'value' => '!'];
+                }
+                if ($i >= $len || ! (ctype_alpha($src[$i]) || $src[$i] === '$')) {
+                    $tokens[] = ['type' => 'IDENT', 'value' => 'A1'];
+                }
+                continue;
+            }
             // Multi-char operators
             if ($i + 1 < $len) {
                 $two = substr($src, $i, 2);
@@ -951,6 +966,10 @@ final class FormulaLinter
 
     private function hintRef(string $formula): string
     {
+        if (stripos($formula, '#REF!') !== false) {
+            return 'The formula says #REF! where it read a sheet or cells that have since been removed. Refer to cells that are in the workbook.';
+        }
+
         // Name the sheet when that is what is missing. "A cell doesn't exist"
         // sends an agent to check column letters in a sheet it never created.
         if (preg_match_all('/'.self::SHEET_QUALIFIER.'/', $formula, $matches) > 0) {

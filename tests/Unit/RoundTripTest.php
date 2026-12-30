@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use HolySheet\Agent;
 
+require_once __DIR__.'/../Support/ods.php';
+
 /**
  * What the writer writes, the reader reads: every cell field and format, and
  * every sheet field. tests/fixtures/round-trip/cases.json is run by all three
@@ -81,5 +83,5 @@ it('does not take an unbounded number of decimal places from an .ods', function 
     $read = Agent::describe($path);
     unlink($path);
 
-    expect($read['sheets'][0]['cells']['A1']['format'])->toBe(['displayFormat' => 'number', 'decimals' => 10]);
+    expect($read['sheets'][0]['cells']['A1']['format'])->toBe(['formatCode' => '0.0000000000']);
 });

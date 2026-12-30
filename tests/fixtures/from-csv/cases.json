@@ -1,0 +1,1150 @@
+{
+ "about": "CSV text -> the columns and rows fromCsv returns, and (cells) the values read back after writing that schema. Run by all three holy-sheet engines. A field is a number only when writing the number gives the field back.",
+ "cases": [
+  {
+   "what": "007 stays text",
+   "csv": "v,x\n\"007\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "007"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "007"
+   }
+  },
+  {
+   "what": "-007 stays text",
+   "csv": "v,x\n\"-007\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "-007"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "-007"
+   }
+  },
+  {
+   "what": "00.5 stays text",
+   "csv": "v,x\n\"00.5\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "00.5"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "00.5"
+   }
+  },
+  {
+   "what": "1234567890123456 stays text",
+   "csv": "v,x\n\"1234567890123456\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "1234567890123456"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "1234567890123456"
+   }
+  },
+  {
+   "what": "12345678901234567890 stays text",
+   "csv": "v,x\n\"12345678901234567890\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "12345678901234567890"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "12345678901234567890"
+   }
+  },
+  {
+   "what": "+15550100 stays text",
+   "csv": "v,x\n\"+15550100\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "+15550100"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "+15550100"
+   }
+  },
+  {
+   "what": "+5 stays text",
+   "csv": "v,x\n\"+5\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "+5"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "+5"
+   }
+  },
+  {
+   "what": "1e5 stays text",
+   "csv": "v,x\n\"1e5\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "1e5"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "1e5"
+   }
+  },
+  {
+   "what": "12E5 stays text",
+   "csv": "v,x\n\"12E5\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "12E5"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "12E5"
+   }
+  },
+  {
+   "what": "1E-7 stays text",
+   "csv": "v,x\n\"1E-7\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "1E-7"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "1E-7"
+   }
+  },
+  {
+   "what": ".5 stays text",
+   "csv": "v,x\n\".5\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": ".5"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": ".5"
+   }
+  },
+  {
+   "what": "5. stays text",
+   "csv": "v,x\n\"5.\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "5."
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "5."
+   }
+  },
+  {
+   "what": "-0 stays text",
+   "csv": "v,x\n\"-0\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "-0"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "-0"
+   }
+  },
+  {
+   "what": "-0.0 stays text",
+   "csv": "v,x\n\"-0.0\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "-0.0"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "-0.0"
+   }
+  },
+  {
+   "what": " 12  stays text",
+   "csv": "v,x\n\" 12 \",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": " 12 "
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": " 12 "
+   }
+  },
+  {
+   "what": "1e999 stays text",
+   "csv": "v,x\n\"1e999\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "1e999"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "1e999"
+   }
+  },
+  {
+   "what": "0.12345678901234567890 stays text",
+   "csv": "v,x\n\"0.12345678901234567890\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "0.12345678901234567890"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "0.12345678901234567890"
+   }
+  },
+  {
+   "what": "0.0000000000000001 stays text",
+   "csv": "v,x\n\"0.0000000000000001\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "0.0000000000000001"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "0.0000000000000001"
+   }
+  },
+  {
+   "what": "1.00000000000 stays text",
+   "csv": "v,x\n\"1.00000000000\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "1.00000000000"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "1.00000000000"
+   }
+  },
+  {
+   "what": "0x10 stays text",
+   "csv": "v,x\n\"0x10\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "0x10",
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "0x10"
+   }
+  },
+  {
+   "what": "0b11 stays text",
+   "csv": "v,x\n\"0b11\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "0b11",
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "0b11"
+   }
+  },
+  {
+   "what": "Infinity stays text",
+   "csv": "v,x\n\"Infinity\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "Infinity",
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "Infinity"
+   }
+  },
+  {
+   "what": "NaN stays text",
+   "csv": "v,x\n\"NaN\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "NaN",
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "NaN"
+   }
+  },
+  {
+   "what": "TRUE stays text",
+   "csv": "v,x\n\"TRUE\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "TRUE",
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "TRUE"
+   }
+  },
+  {
+   "what": "1,234 stays text",
+   "csv": "v,x\n\"1,234\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "1,234",
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "1,234"
+   }
+  },
+  {
+   "what": "555-0100 stays text",
+   "csv": "v,x\n\"555-0100\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "555-0100",
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "555-0100"
+   }
+  },
+  {
+   "what": "=1+1 is text, not a formula",
+   "csv": "v,x\n\"=1+1\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "=1+1"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "=1+1"
+   }
+  },
+  {
+   "what": "=A1 is text, not a formula",
+   "csv": "v,x\n\"=A1\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "=A1"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "=A1"
+   }
+  },
+  {
+   "what": "= is text, not a formula",
+   "csv": "v,x\n\"=\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "="
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "="
+   }
+  },
+  {
+   "what": "=HYPERLINK(\"http://x.example\",\"y\") is text, not a formula",
+   "csv": "v,x\n\"=HYPERLINK(\"\"http://x.example\"\",\"\"y\"\")\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "=HYPERLINK(\"http://x.example\",\"y\")"
+     },
+     "y"
+    ]
+   ],
+   "cells": {
+    "A2": "=HYPERLINK(\"http://x.example\",\"y\")"
+   }
+  },
+  {
+   "what": "0 is a number",
+   "csv": "v\n0",
+   "columns": [
+    {
+     "header": "v",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     0
+    ]
+   ],
+   "cells": {
+    "A2": 0
+   }
+  },
+  {
+   "what": "12 is a number",
+   "csv": "v\n12",
+   "columns": [
+    {
+     "header": "v",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     12
+    ]
+   ],
+   "cells": {
+    "A2": 12
+   }
+  },
+  {
+   "what": "-5 is a number",
+   "csv": "v\n-5",
+   "columns": [
+    {
+     "header": "v",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     -5
+    ]
+   ],
+   "cells": {
+    "A2": -5
+   }
+  },
+  {
+   "what": "123456789012345 is a number",
+   "csv": "v\n123456789012345",
+   "columns": [
+    {
+     "header": "v",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     123456789012345
+    ]
+   ],
+   "cells": {
+    "A2": 123456789012345
+   }
+  },
+  {
+   "what": "decimals",
+   "csv": "v\n1234.56\n-0.25",
+   "columns": [
+    {
+     "header": "v",
+     "type": "number",
+     "decimals": 2
+    }
+   ],
+   "rows": [
+    [
+     1234.56
+    ],
+    [
+     -0.25
+    ]
+   ]
+  },
+  {
+   "what": "a long decimal",
+   "csv": "v\n0.12345678901234",
+   "columns": [
+    {
+     "header": "v",
+     "type": "number",
+     "decimals": 14
+    }
+   ],
+   "rows": [
+    [
+     0.12345678901234
+    ]
+   ],
+   "cells": {
+    "A2": 0.12345678901234
+   }
+  },
+  {
+   "what": "zeros after the point are decimal places",
+   "csv": "v\n3.00\n4.00",
+   "columns": [
+    {
+     "header": "v",
+     "type": "number",
+     "decimals": 2
+    }
+   ],
+   "rows": [
+    [
+     3
+    ],
+    [
+     4
+    ]
+   ],
+   "cells": {
+    "A2": 3
+   }
+  },
+  {
+   "what": "three places",
+   "csv": "v\n1.100\n12",
+   "columns": [
+    {
+     "header": "v",
+     "type": "number",
+     "decimals": 3
+    }
+   ],
+   "rows": [
+    [
+     1.1
+    ],
+    [
+     12
+    ]
+   ]
+  },
+  {
+   "what": "prices",
+   "csv": "price\n3.000\n4.5",
+   "columns": [
+    {
+     "header": "price",
+     "type": "currency",
+     "currency": "USD",
+     "decimals": 3
+    }
+   ],
+   "rows": [
+    [
+     3
+    ],
+    [
+     4.5
+    ]
+   ]
+  },
+  {
+   "what": "numbers beside words keep their places",
+   "csv": "v\n3.00\nn/a\n7",
+   "columns": [
+    {
+     "header": "v",
+     "type": "auto"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": 3,
+      "format": {
+       "decimals": 2
+      }
+     }
+    ],
+    [
+     "n/a"
+    ],
+    [
+     7
+    ]
+   ],
+   "cells": {
+    "A2": 3,
+    "A3": "n/a",
+    "A4": 7
+   }
+  },
+  {
+   "what": "ids beside numbers",
+   "csv": "id\n007\n12",
+   "columns": [
+    {
+     "header": "id",
+     "type": "auto"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "007"
+     }
+    ],
+    [
+     12
+    ]
+   ],
+   "cells": {
+    "A2": "007",
+    "A3": 12
+   }
+  },
+  {
+   "what": "a column of ids",
+   "csv": "id,n\n001,1\n002,2",
+   "columns": [
+    {
+     "header": "id",
+     "type": "string"
+    },
+    {
+     "header": "n",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "value": "001"
+     },
+     1
+    ],
+    [
+     {
+      "value": "002"
+     },
+     2
+    ]
+   ],
+   "cells": {
+    "A2": "001",
+    "A3": "002"
+   }
+  },
+  {
+   "what": "a byte order mark",
+   "csv": "\ufeffid,n\n1,2",
+   "columns": [
+    {
+     "header": "id",
+     "type": "integer"
+    },
+    {
+     "header": "n",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "what": "a byte order mark before a quote",
+   "csv": "\ufeff\"a,b\",n\n1,2",
+   "columns": [
+    {
+     "header": "a,b",
+     "type": "integer"
+    },
+    {
+     "header": "n",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "what": "a quote inside a field",
+   "csv": "v,x\n5\" pipe,say \"hi\"",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "5\" pipe",
+     "say \"hi\""
+    ]
+   ]
+  },
+  {
+   "what": "a backslash before a quote",
+   "csv": "v,x\n\"C:\\dir\\\",y",
+   "columns": [
+    {
+     "header": "v",
+     "type": "string"
+    },
+    {
+     "header": "x",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "C:\\dir\\",
+     "y"
+    ]
+   ]
+  },
+  {
+   "what": "Windows line ends",
+   "csv": "a,b\r\n1,x\r\n2,y\r\n",
+   "columns": [
+    {
+     "header": "a",
+     "type": "integer"
+    },
+    {
+     "header": "b",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     1,
+     "x"
+    ],
+    [
+     2,
+     "y"
+    ]
+   ]
+  },
+  {
+   "what": "old Mac line ends",
+   "csv": "a,b\r1,x\r2,y\r",
+   "columns": [
+    {
+     "header": "a",
+     "type": "integer"
+    },
+    {
+     "header": "b",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     1,
+     "x"
+    ],
+    [
+     2,
+     "y"
+    ]
+   ]
+  },
+  {
+   "what": "a semicolon file",
+   "csv": "name;sum\nAda;1,5",
+   "columns": [
+    {
+     "header": "name",
+     "type": "string"
+    },
+    {
+     "header": "sum",
+     "type": "string"
+    }
+   ],
+   "rows": [
+    [
+     "Ada",
+     "1,5"
+    ]
+   ],
+   "options": {
+    "delimiter": ";"
+   }
+  }
+ ]
+}

@@ -95,7 +95,7 @@ final class OdsStyles
                 $data = ['displayFormat' => 'datetime'];
                 break;
             case 'percentage':
-                if ($display !== 'percentage') {
+                if ($display !== 'percentage' && !str_contains($data['formatCode'] ?? '', '%')) {
                     $data = ['displayFormat' => 'percentage'] + (isset($data['decimals']) ? ['decimals' => $data['decimals']] : []);
                 }
                 break;
@@ -320,7 +320,7 @@ final class OdsStyles
             $condition = preg_replace('/\s+/', '', (string) $map->attributes(Ns::STYLE)['condition']);
             if ($condition === 'value()>=0' || $condition === 'value()>0') {
                 $mapped = $this->dataFormat((string) $map->attributes(Ns::STYLE)['apply-style-name'], $depth + 1);
-                if ($mapped !== null) return $mapped;
+                if ($mapped !== null) return $this->signedFormat($el, $mapped);
             }
         }
 
@@ -348,11 +348,10 @@ final class OdsStyles
                 }
                 if (!isset($parts->number)) return null;
 
-                // A number with no decimal places set is "General".
-                return $decimals === null ? ['displayFormat' => 'auto'] : ['displayFormat' => 'number', 'decimals' => $decimals];
+                return self::exactly($el, ['displayFormat' => 'number', 'decimals' => $decimals ?? 0]);
 
             case 'percentage-style':
-                return ['displayFormat' => 'percentage', 'decimals' => $decimals ?? 0];
+                return self::exactly($el, ['displayFormat' => 'percentage', 'decimals' => $decimals ?? 0]);
 
             case 'currency-style':
                 $symbol = isset($parts->{'currency-symbol'}) ? trim((string) $parts->{'currency-symbol'}) : '';
@@ -365,7 +364,7 @@ final class OdsStyles
                     if ($iso !== null) {
                         return ['displayFormat' => 'currency', 'decimals' => $decimals ?? 0, 'currency' => $iso];
                     }
-                    $code = self::codeOf($parts, $decimals ?? 0);
+                    $code = self::codeOf($el, $decimals ?? 0);
                     if ($code !== null) {
                         return ['formatCode' => $code, 'decimals' => $decimals ?? 0];
                     }
@@ -392,16 +391,81 @@ final class OdsStyles
     }
 
     /**
-     * A currency style as the number-format code that shows the same thing: its
-     * texts and sign as literals around the number, in the order they stand.
+     * A number or percentage style as the displayFormat that shows the same, or
+     * else as its number-format code: one without a thousands separator is not
+     * `number`, which has one.
+     *
+     * @param  array{displayFormat:string,decimals:int}  $fallback  for a style too long to be a code
+     * @return array{displayFormat?:string,decimals?:int,formatCode?:string}
      */
-    private static function codeOf(SimpleXMLElement $parts, int $decimals): ?string
+    private static function exactly(SimpleXMLElement $el, array $fallback): array
     {
+        $code = self::codeOf($el);
+        if ($code === null) return $fallback;
+
+        // The places too, for a cell whose value says it is a percentage or a currency.
+        return NumFmtParser::parse($code) ?? ['formatCode' => $code, 'decimals' => $fallback['decimals']];
+    }
+
+    /**
+     * A number or percentage style whose negatives (and zeros) have a style of
+     * their own, as a code with a section for each: `#,##0;(#,##0)`. A negative
+     * that is the positive behind a minus needs none.
+     *
+     * @param  array<string,mixed>  $positive  the style for the other numbers, read
+     * @return array<string,mixed>
+     */
+    private function signedFormat(SimpleXMLElement $el, array $positive): array
+    {
+        if (!in_array($el->getName(), ['number-style', 'percentage-style'], true) || isset($positive['currency'])) {
+            return $positive;
+        }
+        $maps = [];
+        foreach ($el->children(Ns::STYLE) as $child => $map) {
+            if ($child !== 'map') continue;
+            $condition = preg_replace('/\s+/', '', (string) $map->attributes(Ns::STYLE)['condition']);
+            $maps[$condition] ??= $this->dataStyles[(string) $map->attributes(Ns::STYLE)['apply-style-name']] ?? null;
+        }
+        $sections = isset($maps['value()>=0'])
+            ? [$maps['value()>=0'], $el]
+            : [$maps['value()>0'] ?? null, $maps['value()<0'] ?? null, $el];
+
+        $codes = [];
+        foreach ($sections as $i => $section) {
+            $code = $section !== null && in_array($section->getName(), ['number-style', 'percentage-style'], true) ? self::codeOf($section) : null;
+            if ($code === null || $code === '') return $positive;
+            $props = $i > 0 ? self::child($section, Ns::STYLE, 'text-properties') : null;
+            $red = $props !== null && strtolower((string) $props->attributes(Ns::FO)['color']) === '#ff0000';
+            $codes[] = ($red ? '[Red]' : '').$code;
+        }
+        if (count($codes) === 2 && $codes[1] === '"-"'.$codes[0]) return $positive;
+        $code = implode(';', $codes);
+
+        return strlen($code) <= 255 ? ['formatCode' => $code, 'decimals' => $positive['decimals'] ?? 0] : $positive;
+    }
+
+    /**
+     * A data style as the number-format code that shows the same thing: its texts
+     * and sign as literals around the number, in the order they stand. Null for
+     * one no code of this kind describes.
+     *
+     * @param  ?int  $places  the decimal places of a number that sets none; null shows it as General does
+     */
+    private static function codeOf(SimpleXMLElement $el, ?int $places = null): ?string
+    {
+        $percent = $el->getName() === 'percentage-style';
+        $isPercent = false;
         $code = '';
-        foreach ($parts as $name => $part) {
+        foreach ($el->children(Ns::NUMBER) as $name => $part) {
+            if ($name === 'scientific-number' || $name === 'fraction') return null;
             if ($name === 'text' || $name === 'currency-symbol') {
                 // A literal cannot hold a quote; nothing else in it is special.
                 $text = str_replace('"', '', (string) $part);
+                if ($percent && trim($text) === '%') {
+                    $code .= $text === '%' ? '%' : '" "%';
+                    $isPercent = true;
+                    continue;
+                }
                 if ($name === 'currency-symbol' && in_array(trim($text), NumFmtParser::SHARED_SIGNS, true)) {
                     // Quoted, a `$` would be read back as US dollars.
                     $code .= '[$'.trim($text).']';
@@ -410,11 +474,26 @@ final class OdsStyles
                     $code = str_ends_with($code, '"') ? substr($code, 0, -1).$text.'"' : $code.'"'.$text.'"';
                 }
             } elseif ($name === 'number') {
-                $code .= (string) $part->attributes(Ns::NUMBER)['grouping'] === 'true' ? '#,##0' : '0';
-                if ($decimals > 0) $code .= '.'.str_repeat('0', min($decimals, 255));
+                $attrs = $part->attributes(Ns::NUMBER);
+                $set = $attrs['decimal-places'] ?? $attrs['min-decimal-places'] ?? null;
+                // Bounded: a file may ask for any number of digits.
+                $decimals = $set !== null ? max(0, min(10, (int) (string) $set)) : $places;
+                $digits = isset($attrs['min-integer-digits']) ? max(0, min(20, (int) (string) $attrs['min-integer-digits'])) : 1;
+                $grouping = (string) $attrs['grouping'] === 'true';
+                if ($decimals === null) {
+                    if ($digits <= 1 && !$grouping) {
+                        $code .= 'General';
+                        continue;
+                    }
+                    $decimals = 0;
+                }
+                $integer = str_pad(str_repeat('0', $digits), $grouping ? 4 : 1, '#', STR_PAD_LEFT);
+                $code .= $grouping ? substr($integer, 0, -3).','.substr($integer, -3) : $integer;
+                $least = isset($attrs['min-decimal-places']) ? max(0, min($decimals, (int) (string) $attrs['min-decimal-places'])) : $decimals;
+                if ($decimals > 0) $code .= '.'.str_repeat('0', $least).str_repeat('#', $decimals - $least);
             }
         }
 
-        return strlen($code) <= 255 ? $code : null;
+        return strlen($code) <= 255 && $isPercent === $percent ? $code : null;
     }
 }

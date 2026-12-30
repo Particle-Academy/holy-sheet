@@ -13,6 +13,10 @@ namespace HolySheet\Helpers;
  * First row is always treated as headers. Uses PHP's built-in
  * `str_getcsv()` so quoting + embedded newlines + commas-in-fields
  * round-trip correctly. No third-party CSV dependency.
+ *
+ * A field is a number only when that number is written the same way. Anything
+ * else is text, and text a writer would turn into a number or a formula ("007",
+ * "=A1") is an object cell, `['value' => '007']`, which it leaves alone.
  */
 final class CsvBuilder
 {
@@ -20,16 +24,20 @@ final class CsvBuilder
      * @param  array<string,mixed>  $options  passthrough to ArrayBuilder (theme, currency, totals, etc.) plus:
      *   - 'delimiter' (default ',')
      *   - 'enclosure' (default '"')
-     *   - 'escape' (default '\\')
+     *   - 'escape' (default none: a backslash is a character like any other)
      *   - 'sheetName' (default 'Sheet 1')
      */
     public static function build(string $csvOrPath, array $options = []): array
     {
         $csv = self::resolveContent($csvOrPath);
+        // A byte order mark is no part of the first header.
+        if (str_starts_with($csv, "\xEF\xBB\xBF")) $csv = substr($csv, 3);
+        // fgetcsv knows no lone carriage return; old Mac files end lines with one.
+        if (!str_contains($csv, "\n")) $csv = str_replace("\r", "\n", $csv);
 
         $delimiter = $options['delimiter'] ?? ',';
         $enclosure = $options['enclosure'] ?? '"';
-        $escape = $options['escape'] ?? '\\';
+        $escape = $options['escape'] ?? '';
         $sheetName = $options['sheetName'] ?? 'Sheet 1';
 
         $rows = self::parseRows($csv, $delimiter, $enclosure, $escape);
@@ -41,21 +49,58 @@ final class CsvBuilder
         $headers = array_map(fn ($v) => (string) $v, $rows[0]);
         $dataRows = array_slice($rows, 1);
 
-        // Coerce numeric strings to native types so type inference works on raw values.
+        // The decimal places each number was written with: "3.00" is 3 with two.
+        $places = [];
         foreach ($dataRows as $r => $row) {
             foreach ($row as $c => $cell) {
-                if (is_string($cell) && is_numeric($cell)) {
-                    // PHP's own numeric-string juggling, not a dot test. `(int)` CLAMPS at
-                    // PHP_INT_MAX, so "1e21" became 9223372036854775807, and the dot
-                    // test sent "2e-3" down the (int) branch where it became 0. `+ 0`
-                    // yields int for integral in-range strings and float otherwise --
-                    // which is what the Node port's Number() does.
-                    $dataRows[$r][$c] = $cell + 0;
+                if (!is_string($cell)) continue;
+                $number = self::numberOf($cell);
+                if ($number !== null) {
+                    [$dataRows[$r][$c], $places[$c][$r]] = $number;
+                } elseif (is_numeric($cell) || ($cell[0] ?? '') === '=') {
+                    $dataRows[$r][$c] = ['value' => $cell];
                 }
             }
         }
 
-        return ArrayBuilder::build($dataRows, $headers, $sheetName, $options);
+        $schema = ArrayBuilder::build($dataRows, $headers, $sheetName, $options);
+        $sheet = &$schema['sheets'][0];
+        foreach ($sheet['columns'] as $c => $column) {
+            $most = max([0, ...($places[$c] ?? [])]);
+            if ($most === 0) continue;
+            if (in_array($column['type'], ['integer', 'number', 'currency'], true)) {
+                if ($most > ($column['decimals'] ?? 0)) {
+                    if ($column['type'] === 'integer') $sheet['columns'][$c]['type'] = 'number';
+                    $sheet['columns'][$c]['decimals'] = min(10, $most);
+                }
+            } elseif ($column['type'] === 'auto') {
+                foreach ($places[$c] as $r => $n) {
+                    if ($n > 0) $sheet['rows'][$r][$c] = ['value' => $sheet['rows'][$r][$c], 'format' => ['decimals' => min(10, $n)]];
+                }
+            }
+        }
+
+        return $schema;
+    }
+
+    /**
+     * The number a field is and the decimal places it is written with, or null
+     * when writing that number would not give the field back: "007", "+5", "1e5",
+     * " 12", more than the 15 digits or 14 decimal places a file holds.
+     *
+     * @return array{0:int|float,1:int}|null
+     */
+    private static function numberOf(string $field): ?array
+    {
+        if (preg_match('/^-?(0|[1-9][0-9]*)(?:\.([0-9]+))?$/D', $field, $m) !== 1) return null;
+        $places = $m[2] ?? '';
+        $fraction = rtrim($places, '0');
+        $digits = ltrim($m[1].$fraction, '0');
+        if ($digits === '' && $field[0] === '-') return null; // -0
+        if (strlen($digits) > 15 || strlen($m[1]) > 15 || strlen($fraction) > 14) return null;
+        if (strlen($places) > 10 && $places !== $fraction) return null; // zeros no format can show
+
+        return [$field + 0, strlen($places)];
     }
 
     /**

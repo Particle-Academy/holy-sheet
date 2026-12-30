@@ -13,8 +13,9 @@ namespace HolySheet\Reader\Format;
  *   - All format codes Holy Sheet's writer emits (the common path)
  *   - The 50 standard built-in numFmtIds (so foreign Excel files still describe cleanly)
  *
- * Returns null when the format code doesn't match any recognized
- * pattern; the caller keeps the raw code in `CellFormat::$formatCode`.
+ * Returns null when a number would be shown differently by the triple than by
+ * the code: `0` has no thousands separator, `#,##0;(#,##0)` puts negatives in
+ * brackets. The caller keeps the raw code in `CellFormat::$formatCode`.
  *
  * A currency is only ever returned WITH its name. A currency without one is
  * what everything downstream shows as US dollars, so a sign this class cannot
@@ -33,12 +34,12 @@ final class NumFmtParser
         2 => '0.00',
         3 => '#,##0',
         4 => '#,##0.00',
-        // 5 to 8, 42 and 44 are the currency of whoever opens the file, which
-        // the file does not name. They read as the numbers they are.
-        5 => '#,##0',
-        6 => '#,##0',
-        7 => '#,##0.00',
-        8 => '#,##0.00',
+        // 5 to 8, 42 and 44 show the currency of whoever opens the file, which
+        // the file does not name. These are the same formats without the sign.
+        5 => '#,##0 ;(#,##0)',
+        6 => '#,##0 ;[Red](#,##0)',
+        7 => '#,##0.00;(#,##0.00)',
+        8 => '#,##0.00;[Red](#,##0.00)',
         9 => '0%',
         10 => '0.00%',
         11 => '0.00E+00',
@@ -57,10 +58,10 @@ final class NumFmtParser
         38 => '#,##0 ;[Red](#,##0)',
         39 => '#,##0.00;(#,##0.00)',
         40 => '#,##0.00;[Red](#,##0.00)',
-        41 => '#,##0',
-        42 => '#,##0',
-        43 => '#,##0.00',
-        44 => '#,##0.00',
+        41 => '_(* #,##0_);_(* \(#,##0\);_(* "-"_);_(@_)',
+        42 => '_(* #,##0_);_(* \(#,##0\);_(* "-"_);_(@_)',
+        43 => '_(* #,##0.00_);_(* \(#,##0.00\);_(* "-"??_);_(@_)',
+        44 => '_(* #,##0.00_);_(* \(#,##0.00\);_(* "-"??_);_(@_)',
         45 => 'mm:ss',
         46 => '[h]:mm:ss',
         47 => 'mmss.0',
@@ -151,21 +152,16 @@ final class NumFmtParser
             return ['displayFormat' => self::hasTimeComponent($code) ? 'datetime' : 'date'];
         }
 
-        // Percent. Not a "%" that is text or padding: `"5% "0` is a plain number.
-        if (str_contains(self::scan($code)['bare'], '%')) {
-            $decimals = self::decimalsAfter($code, '0');
-            return ['displayFormat' => 'percentage', 'decimals' => $decimals];
+        // A number or a percentage exactly as NumFmtBuilder writes it. A negative
+        // section that only repeats it behind a minus shows the same.
+        if (preg_match('/^(#,##0(?:\.0+)?|0(?:\.0+)?%)(?:;-\1)?$/D', $code, $m) === 1) {
+            return ['displayFormat' => str_ends_with($m[1], '%') ? 'percentage' : 'number', 'decimals' => self::decimalsAfter($code, '0')];
         }
 
         // Currency: a quoted sign the writer has, or a currency written by its letters
         $currency = self::writtenCurrency($code);
         if ($currency !== null) {
             return ['displayFormat' => 'currency', 'decimals' => self::decimalsAfter($code, '0'), 'currency' => $currency];
-        }
-
-        // Plain number with thousands separator
-        if (preg_match('/^#?,?#?#?0(\.0+)?$/', explode(';', $code)[0])) {
-            return ['displayFormat' => 'number', 'decimals' => self::decimalsAfter($code, '0')];
         }
 
         return null;
@@ -232,10 +228,8 @@ final class NumFmtParser
             $end = strpos($code, '"', 1);
             if ($end === false) return null;
             $text = substr($code, 1, $end - 1);
-            // A sign the writer has, whatever number format follows it.
-            if (isset(self::SYMBOL_TO_ISO[$text])) return self::SYMBOL_TO_ISO[$text];
-            if (preg_match('/^[A-Z]{3} $/D', $text) !== 1) return null;
-            $iso = substr($text, 0, 3);
+            if (!isset(self::SYMBOL_TO_ISO[$text]) && preg_match('/^[A-Z]{3} $/D', $text) !== 1) return null;
+            $iso = self::SYMBOL_TO_ISO[$text] ?? substr($text, 0, 3);
             $token = substr($code, 0, $end + 1);
         } elseif (str_starts_with($code, '[$¥-804]')) {
             $iso = 'CNY';

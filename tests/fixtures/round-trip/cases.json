@@ -128,7 +128,16 @@
         "value": 1.23456789012e-09
       }
     },
-    {"what": "a small number half way between two", "cell": {"value": 2.384185791015625e-7}, "reads": {"value": 2.38418579101562e-7}, "why": "15 digits are written, and a tie goes to the even one."},
+    {
+      "what": "a small number half way between two",
+      "cell": {
+        "value": 2.384185791015625e-07
+      },
+      "reads": {
+        "value": 2.38418579101562e-07
+      },
+      "why": "15 digits are written, and a tie goes to the even one."
+    },
     {
       "what": "a negative very small number",
       "cell": {
@@ -522,11 +531,10 @@
       "reads": {
         "value": 1234.567,
         "format": {
-          "displayFormat": "number",
-          "decimals": 2
+          "formatCode": "0.00"
         }
       },
-      "why": "The code 0.00 reads as a number, which also shows thousands separators."
+      "why": "The code says the same: no thousands separator, two places."
     },
     {
       "what": "a currency with no display format",
@@ -831,6 +839,51 @@
           "bold": true
         }
       }
+    },
+    {
+      "what": "no decimal places alone",
+      "cell": {
+        "value": 2024,
+        "format": {
+          "decimals": 0
+        }
+      },
+      "reads": {
+        "value": 2024,
+        "format": {
+          "formatCode": "0"
+        }
+      }
+    },
+    {
+      "what": "a year",
+      "cell": {
+        "value": 2024,
+        "format": {
+          "formatCode": "0"
+        }
+      },
+      "reads": {
+        "value": 2024,
+        "format": {
+          "formatCode": "0"
+        }
+      }
+    },
+    {
+      "what": "formula text in a text format",
+      "cell": {
+        "value": "=A9",
+        "format": {
+          "displayFormat": "text"
+        }
+      },
+      "reads": {
+        "value": "=A9",
+        "format": {
+          "displayFormat": "text"
+        }
+      }
     }
   ],
   "sheets": [
@@ -993,15 +1046,13 @@
     {
       "id": 1,
       "format": {
-        "displayFormat": "number",
-        "decimals": 0
+        "formatCode": "0"
       }
     },
     {
       "id": 2,
       "format": {
-        "displayFormat": "number",
-        "decimals": 2
+        "formatCode": "0.00"
       }
     },
     {
@@ -1035,71 +1086,61 @@
     {
       "id": 5,
       "format": {
-        "displayFormat": "number",
-        "decimals": 0
+        "formatCode": "#,##0 ;(#,##0)"
       }
     },
     {
       "id": 6,
       "format": {
-        "displayFormat": "number",
-        "decimals": 0
+        "formatCode": "#,##0 ;[Red](#,##0)"
       }
     },
     {
       "id": 41,
       "format": {
-        "displayFormat": "number",
-        "decimals": 0
+        "formatCode": "_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"_);_(@_)"
       }
     },
     {
       "id": 42,
       "format": {
-        "displayFormat": "number",
-        "decimals": 0
+        "formatCode": "_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"_);_(@_)"
       }
     },
     {
       "id": 7,
       "format": {
-        "displayFormat": "number",
-        "decimals": 2
+        "formatCode": "#,##0.00;(#,##0.00)"
       }
     },
     {
       "id": 8,
       "format": {
-        "displayFormat": "number",
-        "decimals": 2
+        "formatCode": "#,##0.00;[Red](#,##0.00)"
       }
     },
     {
       "id": 39,
       "format": {
-        "displayFormat": "number",
-        "decimals": 2
+        "formatCode": "#,##0.00;(#,##0.00)"
       }
     },
     {
       "id": 40,
       "format": {
-        "displayFormat": "number",
-        "decimals": 2
+        "formatCode": "#,##0.00;[Red](#,##0.00)"
       }
     },
     {
       "id": 43,
       "format": {
-        "displayFormat": "number",
-        "decimals": 2
+        "formatCode": "_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \"-\"??_);_(@_)"
       }
     },
     {
       "id": 44,
       "format": {
-        "displayFormat": "number",
-        "decimals": 2
+        "formatCode": "_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \"-\"??_);_(@_)"
       }
     },
     {

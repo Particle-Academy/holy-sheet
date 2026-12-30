@@ -46,7 +46,9 @@ is a shorter system-prompt skill.
   (also `toBytes($schema, $options)`). The default, `'promote'`, writes a bare
   string starting with `=` as a formula; `'explicit'` writes it as text, so only
   a `['formula' => ...]` cell is a formula.
-- Build from data: `fromArray`, `fromCsv`.
+- Build from data: `fromArray`, `fromCsv`. `fromCsv` keeps a field
+  as text unless the number is written the same way (`007`, `=A1` stay text, as
+  object cells).
 - Versions: `diff($a, $b)` returns ops, `reduce($schema, $ops)` applies them,
   `opSchema()`, `equivalent($a, $b)`.
 - Exchange: `catalog`, `extract`, `fromPortable`, `export`,

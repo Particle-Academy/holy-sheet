@@ -1,5 +1,5 @@
 {
- "about": "A number-format code in a file -> the cell `format` read() returns, and the code the writer emits for that format. Run by all three holy-sheet engines. A code that is not exactly a currency the writer has comes back verbatim as formatCode; `currency` beside it names the currency only when the code is certain about it.",
+ "about": "A number-format code in a file -> the cell `format` read() returns, and the code the writer emits for that format. Run by all three holy-sheet engines. A code that displayFormat, decimals and currency do not describe exactly comes back verbatim as formatCode, so a cell never shows differently after being read and written; `currency` beside it names the currency only when the code is certain about it.",
  "cases": [
   {
    "code": "\"$\"#,##0;-\"$\"#,##0",
@@ -990,6 +990,309 @@
     "formatCode": "[$€]#,##0.00"
    },
    "rewrites": "[$€]#,##0.00"
+  },
+  {
+   "code": "0",
+   "format": {
+    "formatCode": "0"
+   },
+   "rewrites": "0"
+  },
+  {
+   "code": "0.0",
+   "format": {
+    "formatCode": "0.0"
+   },
+   "rewrites": "0.0"
+  },
+  {
+   "code": "0.00",
+   "format": {
+    "formatCode": "0.00"
+   },
+   "rewrites": "0.00"
+  },
+  {
+   "code": "#0",
+   "format": {
+    "formatCode": "#0"
+   },
+   "rewrites": "#0"
+  },
+  {
+   "code": "##0",
+   "format": {
+    "formatCode": "##0"
+   },
+   "rewrites": "##0"
+  },
+  {
+   "code": "#,#0",
+   "format": {
+    "formatCode": "#,#0"
+   },
+   "rewrites": "#,#0"
+  },
+  {
+   "code": "#0.00",
+   "format": {
+    "formatCode": "#0.00"
+   },
+   "rewrites": "#0.00"
+  },
+  {
+   "code": "00000",
+   "format": {
+    "formatCode": "00000"
+   },
+   "rewrites": "00000"
+  },
+  {
+   "code": "0.0#",
+   "format": {
+    "formatCode": "0.0#"
+   },
+   "rewrites": "0.0#"
+  },
+  {
+   "code": "#.##",
+   "format": {
+    "formatCode": "#.##"
+   },
+   "rewrites": "#.##"
+  },
+  {
+   "code": "#,###",
+   "format": {
+    "formatCode": "#,###"
+   },
+   "rewrites": "#,###"
+  },
+  {
+   "code": "0,",
+   "format": {
+    "formatCode": "0,"
+   },
+   "rewrites": "0,"
+  },
+  {
+   "code": "#,##0,,\"M\"",
+   "format": {
+    "formatCode": "#,##0,,\"M\""
+   },
+   "rewrites": "#,##0,,\"M\""
+  },
+  {
+   "code": "0.00E+00",
+   "format": {
+    "formatCode": "0.00E+00"
+   },
+   "rewrites": "0.00E+00"
+  },
+  {
+   "code": "# ?/?",
+   "format": {
+    "formatCode": "# ?/?"
+   },
+   "rewrites": "# ?/?"
+  },
+  {
+   "code": "#,##0;(#,##0)",
+   "format": {
+    "formatCode": "#,##0;(#,##0)"
+   },
+   "rewrites": "#,##0;(#,##0)"
+  },
+  {
+   "code": "#,##0.00;(#,##0.00)",
+   "format": {
+    "formatCode": "#,##0.00;(#,##0.00)"
+   },
+   "rewrites": "#,##0.00;(#,##0.00)"
+  },
+  {
+   "code": "#,##0.00_);(#,##0.00)",
+   "format": {
+    "formatCode": "#,##0.00_);(#,##0.00)"
+   },
+   "rewrites": "#,##0.00_);(#,##0.00)"
+  },
+  {
+   "code": "#,##0_);[Red]\\(#,##0\\)",
+   "format": {
+    "formatCode": "#,##0_);[Red]\\(#,##0\\)"
+   },
+   "rewrites": "#,##0_);[Red]\\(#,##0\\)"
+  },
+  {
+   "code": "#,##0;[Red]-#,##0",
+   "format": {
+    "formatCode": "#,##0;[Red]-#,##0"
+   },
+   "rewrites": "#,##0;[Red]-#,##0"
+  },
+  {
+   "code": "#,##0;-#,##0;\"-\"",
+   "format": {
+    "formatCode": "#,##0;-#,##0;\"-\""
+   },
+   "rewrites": "#,##0;-#,##0;\"-\""
+  },
+  {
+   "code": "#,##0;-#,##0.0",
+   "format": {
+    "formatCode": "#,##0;-#,##0.0"
+   },
+   "rewrites": "#,##0;-#,##0.0"
+  },
+  {
+   "code": "#,##0;#,##0",
+   "format": {
+    "formatCode": "#,##0;#,##0"
+   },
+   "rewrites": "#,##0;#,##0"
+  },
+  {
+   "code": "#,##0%",
+   "format": {
+    "formatCode": "#,##0%"
+   },
+   "rewrites": "#,##0%"
+  },
+  {
+   "code": "0%;(0%)",
+   "format": {
+    "formatCode": "0%;(0%)"
+   },
+   "rewrites": "0%;(0%)"
+  },
+  {
+   "code": "0%;[Red]-0%",
+   "format": {
+    "formatCode": "0%;[Red]-0%"
+   },
+   "rewrites": "0%;[Red]-0%"
+  },
+  {
+   "code": "0.00 %",
+   "format": {
+    "formatCode": "0.00 %"
+   },
+   "rewrites": "0.00 %"
+  },
+  {
+   "code": "#0%",
+   "format": {
+    "formatCode": "#0%"
+   },
+   "rewrites": "#0%"
+  },
+  {
+   "code": "[Blue]0%",
+   "format": {
+    "formatCode": "[Blue]0%"
+   },
+   "rewrites": "[Blue]0%"
+  },
+  {
+   "code": "0.0#%",
+   "format": {
+    "formatCode": "0.0#%"
+   },
+   "rewrites": "0.0#%"
+  },
+  {
+   "code": "%0",
+   "format": {
+    "formatCode": "%0"
+   },
+   "rewrites": "%0"
+  },
+  {
+   "code": "_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"_);_(@_)",
+   "format": {
+    "formatCode": "_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"_);_(@_)"
+   },
+   "rewrites": "_(* #,##0_);_(* \\(#,##0\\);_(* \"-\"_);_(@_)"
+  },
+  {
+   "code": "_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \"-\"??_);_(@_)",
+   "format": {
+    "formatCode": "_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \"-\"??_);_(@_)"
+   },
+   "rewrites": "_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \"-\"??_);_(@_)"
+  },
+  {
+   "code": "#,##0;-#,##0",
+   "format": {
+    "displayFormat": "number",
+    "decimals": 0
+   },
+   "rewrites": "#,##0"
+  },
+  {
+   "code": "#,##0.00;-#,##0.00",
+   "format": {
+    "displayFormat": "number",
+    "decimals": 2
+   },
+   "rewrites": "#,##0.00"
+  },
+  {
+   "code": "0.0%;-0.0%",
+   "format": {
+    "displayFormat": "percentage",
+    "decimals": 1
+   },
+   "rewrites": "0.0%"
+  },
+  {
+   "code": "\"$\"#,##0.00_);(\"$\"#,##0.00)",
+   "format": {
+    "currency": "USD",
+    "formatCode": "\"$\"#,##0.00_);(\"$\"#,##0.00)"
+   },
+   "rewrites": "\"$\"#,##0.00_);(\"$\"#,##0.00)"
+  },
+  {
+   "code": "\"$\"#,##0.00;[Red]-\"$\"#,##0.00",
+   "format": {
+    "currency": "USD",
+    "formatCode": "\"$\"#,##0.00;[Red]-\"$\"#,##0.00"
+   },
+   "rewrites": "\"$\"#,##0.00;[Red]-\"$\"#,##0.00"
+  },
+  {
+   "code": "\"$\"0.00",
+   "format": {
+    "currency": "USD",
+    "formatCode": "\"$\"0.00"
+   },
+   "rewrites": "\"$\"0.00"
+  },
+  {
+   "code": "\"$\" #,##0.00",
+   "format": {
+    "currency": "USD",
+    "formatCode": "\"$\" #,##0.00"
+   },
+   "rewrites": "\"$\" #,##0.00"
+  },
+  {
+   "code": "_(\"$\"* #,##0.00_);_(\"$\"* \\(#,##0.00\\);_(\"$\"* \"-\"??_);_(@_)",
+   "format": {
+    "currency": "USD",
+    "formatCode": "_(\"$\"* #,##0.00_);_(\"$\"* \\(#,##0.00\\);_(\"$\"* \"-\"??_);_(@_)"
+   },
+   "rewrites": "_(\"$\"* #,##0.00_);_(\"$\"* \\(#,##0.00\\);_(\"$\"* \"-\"??_);_(@_)"
+  },
+  {
+   "code": "\"$\"#,##0.00;-\"$\"#,##0.00;\"free\"",
+   "format": {
+    "currency": "USD",
+    "formatCode": "\"$\"#,##0.00;-\"$\"#,##0.00;\"free\""
+   },
+   "rewrites": "\"$\"#,##0.00;-\"$\"#,##0.00;\"free\""
   }
  ],
  "ods": [
@@ -1130,8 +1433,7 @@
    "style": "<number:number-style style:name=\"N1\"><number:text>QTY </number:text><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style>",
    "attrs": "office:value-type=\"float\"",
    "format": {
-    "displayFormat": "number",
-    "decimals": 2
+    "formatCode": "\"QTY \"#,##0.00"
    }
   },
   {
@@ -1140,6 +1442,129 @@
    "attrs": "office:value-type=\"currency\"",
    "format": {
     "displayFormat": "number",
+    "decimals": 2
+   }
+  },
+  {
+   "what": "no thousands separator",
+   "style": "<number:number-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "0.00"
+   }
+  },
+  {
+   "what": "a year",
+   "style": "<number:number-style style:name=\"N1\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "0"
+   }
+  },
+  {
+   "what": "leading zeros",
+   "style": "<number:number-style style:name=\"N1\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"5\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "00000"
+   }
+  },
+  {
+   "what": "a thousands separator and leading zeros",
+   "style": "<number:number-style style:name=\"N1\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"5\" number:grouping=\"true\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "00,000"
+   }
+  },
+  {
+   "what": "no digit required",
+   "style": "<number:number-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-decimal-places=\"0\" number:min-integer-digits=\"0\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "#.##"
+   }
+  },
+  {
+   "what": "digits without limit",
+   "style": "<number:number-style style:name=\"N1\"><number:number number:decimal-places=\"2000000000\" number:min-integer-digits=\"2000000000\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "00000000000000000000.0000000000"
+   }
+  },
+  {
+   "what": "words around a number",
+   "style": "<number:number-style style:name=\"N1\"><number:text>about </number:text><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><number:text> kg</number:text></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "\"about \"#,##0\" kg\""
+   }
+  },
+  {
+   "what": "negatives behind a minus",
+   "style": "<number:number-style style:name=\"N1P0\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style><number:number-style style:name=\"N1\"><number:text>-</number:text><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><style:map style:condition=\"value()&gt;=0\" style:apply-style-name=\"N1P0\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "number",
+    "decimals": 0
+   }
+  },
+  {
+   "what": "negatives in brackets",
+   "style": "<number:number-style style:name=\"N1P0\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style><number:number-style style:name=\"N1\"><number:text>(</number:text><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><number:text>)</number:text><style:map style:condition=\"value()&gt;=0\" style:apply-style-name=\"N1P0\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "#,##0;\"(\"#,##0\")\""
+   }
+  },
+  {
+   "what": "red negatives",
+   "style": "<number:number-style style:name=\"N1P0\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style><number:number-style style:name=\"N1\"><style:text-properties fo:color=\"#ff0000\"/><number:text>-</number:text><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><style:map style:condition=\"value()&gt;=0\" style:apply-style-name=\"N1P0\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "#,##0;[Red]\"-\"#,##0"
+   }
+  },
+  {
+   "what": "a dash for zero",
+   "style": "<number:number-style style:name=\"N1P0\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style><number:number-style style:name=\"N1P1\"><number:text>-</number:text><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style><number:number-style style:name=\"N1\"><number:text>nil</number:text><style:map style:condition=\"value()&gt;0\" style:apply-style-name=\"N1P0\"/><style:map style:condition=\"value()&lt;0\" style:apply-style-name=\"N1P1\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "#,##0;\"-\"#,##0;\"nil\""
+   }
+  },
+  {
+   "what": "a percentage",
+   "style": "<number:percentage-style style:name=\"N1\"><number:number number:decimal-places=\"1\" number:min-integer-digits=\"1\"/><number:text>%</number:text></number:percentage-style>",
+   "attrs": "office:value-type=\"percentage\"",
+   "format": {
+    "displayFormat": "percentage",
+    "decimals": 1
+   }
+  },
+  {
+   "what": "a percentage with a thousands separator",
+   "style": "<number:percentage-style style:name=\"N1\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><number:text>%</number:text></number:percentage-style>",
+   "attrs": "office:value-type=\"percentage\"",
+   "format": {
+    "formatCode": "#,##0%"
+   }
+  },
+  {
+   "what": "a percentage with a space",
+   "style": "<number:percentage-style style:name=\"N1\"><number:number number:decimal-places=\"0\" number:min-integer-digits=\"1\"/><number:text> %</number:text></number:percentage-style>",
+   "attrs": "office:value-type=\"percentage\"",
+   "format": {
+    "formatCode": "0\" \"%"
+   }
+  },
+  {
+   "what": "a percentage value in a plain number style",
+   "style": "<number:number-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\"/></number:number-style>",
+   "attrs": "office:value-type=\"percentage\"",
+   "format": {
+    "displayFormat": "percentage",
     "decimals": 2
    }
   }

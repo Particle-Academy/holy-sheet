@@ -175,6 +175,8 @@ final class Inference
     private static function allStringish(array $sample): bool
     {
         foreach ($sample as $v) {
+            // An object cell with text in it is text: `['value' => '007']`.
+            if (is_array($v) && !isset($v['formula'])) $v = $v['value'] ?? null;
             if (!is_string($v)) return false;
         }
         return true;

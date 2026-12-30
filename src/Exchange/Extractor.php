@@ -465,12 +465,19 @@ final class Extractor
             $out['formula'] = $raw['formula'];
         }
 
-        $approximated = false;
+        // What the file shows, for a format this has no name for (SPEC 6.3).
+        $sourceText = null;
+        $code = \is_string($f['formatCode'] ?? null) && $f['formatCode'] !== '' ? $f['formatCode'] : null;
         if ($out['t'] === 'number') {
-            if (\is_string($f['formatCode'] ?? null)) {
-                $out['format'] = ['kind' => 'number'];
-                $approximated = true;
-                $this->rep->add('format-approximated', $cp);
+            // `displayFormat` is what the writer uses when a cell has both.
+            if ($code !== null && ($display === null || $display === 'auto')) {
+                $currency = $f['currency'] ?? null;
+                $of = CodeFormat::of($code, \is_string($currency) && preg_match('/^[A-Z]{3}$/D', $currency) === 1 ? $currency : null, $out['v']);
+                $out['format'] = $of['format'] ?? ['kind' => 'number'];
+                $sourceText = $of === null ? Display::canonical('number', $out['v']) : $this->guard->strip($of['text']);
+                if ($of === null || ! $of['exact']) {
+                    $this->rep->add('format-approximated', $cp);
+                }
             } elseif (\is_string($display) && isset(self::KINDS[$display])) {
                 $out['format'] = ['kind' => self::KINDS[$display]];
                 if (isset($f['decimals']) && Json::isInt($f['decimals']) && $f['decimals'] >= 0 && $f['decimals'] <= 10) {
@@ -482,6 +489,10 @@ final class Extractor
             }
         } elseif (($out['t'] === 'date' || $out['t'] === 'datetime') && \is_string($display) && isset(self::KINDS[$display])) {
             $out['format'] = ['kind' => self::KINDS[$display]];
+            // The file's own layout, `dd/mm/yyyy`, is not carried: a date shows as ISO.
+            if ($code !== null) {
+                $this->rep->add('format-approximated', $cp);
+            }
         }
 
         $truncated = false;
@@ -491,10 +502,8 @@ final class Extractor
             $truncated = true;
         }
 
-        // A foreign format's best-effort text is canonical(v), never the
-        // approximated {kind: "number"} at its 0-place default.
         $canonical = Display::canonical($out['t'], $out['v'] ?? null);
-        $shown = isset($out['format']) && ! $approximated ? Display::display($out['t'], $out['v'], $out['format']) : $canonical;
+        $shown = $sourceText ?? (isset($out['format']) ? Display::display($out['t'], $out['v'], $out['format']) : $canonical);
         if (isset($out['format']) && $shown !== $canonical) {
             $out['text'] = $shown;
         }

@@ -48,6 +48,15 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 - A formula's stored text, true/false or error result is written with its type.
   It was written as if it were a number, which a spreadsheet application may
   report as damage. Nothing to do.
+- **Document exchange keeps the decimals, the percentage and the currency of a
+  number with a `formatCode`.** Such a number was exported as
+  `{kind: "number"}` with its bare value, so `[$NZ$-1409]#,##0.00` lost its
+  currency and Excel's own accounting formats lost their decimals. It now has the
+  closest portable format, and its `text` is what the file shows: `NZ$5.00`,
+  `(1,234.50)`, `5 kg`. `format-approximated` is reported only where the portable
+  format alone would show something else, or in a cell with a colour from its
+  format. Exponents, fractions and formats that scale the number are exported as
+  before. Nothing to do.
 - A `%` inside text (`"5% "0`) no longer makes a number read as a percentage.
 
 ### Security
@@ -97,9 +106,8 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
   still beside the code when the code names one. The same goes for number and
   percentage formats in `.ods` files, which also lost the words around a number.
   **What to do:** where you look at `displayFormat`, handle `formatCode` too: show
-  the value through the code, or as a plain number. In document exchange such a
-  number has the format `{kind: "number"}` and is reported as
-  `format-approximated`, as every `formatCode` is.
+  the value through the code, or as a plain number. Document exchange handles it
+  for you, see Fixed.
 - **BREAKING (in a minor): Excel's built-in formats come back as what they
   are.** Ids 1, 2, 39 and 40 came back as `number` and now have a `formatCode`,
   as above. Ids 5 to 8, 11 to 13, 37, 38, 41 to 44 and 48 came back with no

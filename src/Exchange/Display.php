@@ -130,7 +130,7 @@ final class Display
     }
 
     /** x100 by moving the decimal point two places to the right. */
-    private static function shiftTwo(string $d): string
+    public static function shiftTwo(string $d): string
     {
         $parts = explode('.', $d, 2);
         $f = str_pad($parts[1] ?? '', 2, '0');
@@ -143,7 +143,7 @@ final class Display
     }
 
     /** Round a plain non-negative decimal string to `$places`, half away from zero, on its digits. */
-    private static function roundHalfAway(string $d, int $places): string
+    public static function roundHalfAway(string $d, int $places): string
     {
         $parts = explode('.', $d, 2);
         $whole = $parts[0];

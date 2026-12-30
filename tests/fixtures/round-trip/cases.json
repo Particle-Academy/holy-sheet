@@ -1024,6 +1024,146 @@
         }
       },
       "why": "It is for a date."
+    },
+    {
+      "what": "NZ dollars without decimals",
+      "cell": {
+        "value": 1235,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 0,
+          "currency": "NZD"
+        }
+      },
+      "reads": {
+        "value": 1235,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 0,
+          "currency": "NZD"
+        }
+      }
+    },
+    {
+      "what": "NZ dollars without decimals, a value with some",
+      "cell": {
+        "value": 1234.5,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 0,
+          "currency": "NZD"
+        }
+      },
+      "reads": {
+        "value": 1234.5,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 0,
+          "currency": "NZD"
+        }
+      }
+    },
+    {
+      "what": "NZ dollars without decimals, empty",
+      "cell": {
+        "value": null,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 0,
+          "currency": "NZD"
+        }
+      },
+      "reads": {
+        "value": null,
+        "format": {
+          "displayFormat": "currency",
+          "decimals": 0,
+          "currency": "NZD"
+        }
+      }
+    },
+    {
+      "what": "NZ dollars without decimals in the file's own code",
+      "cell": {
+        "value": 1235,
+        "format": {
+          "currency": "NZD",
+          "formatCode": "[$NZ$-1409]#,##0"
+        }
+      },
+      "reads": {
+        "value": 1235,
+        "format": {
+          "currency": "NZD",
+          "formatCode": "[$NZ$-1409]#,##0"
+        }
+      }
+    },
+    {
+      "what": "NZ dollars without decimals in the file's own code, empty",
+      "cell": {
+        "value": null,
+        "format": {
+          "currency": "NZD",
+          "formatCode": "[$NZ$-1409]#,##0"
+        }
+      },
+      "reads": {
+        "value": null,
+        "format": {
+          "currency": "NZD",
+          "formatCode": "[$NZ$-1409]#,##0"
+        }
+      }
+    },
+    {
+      "what": "a date format, empty",
+      "cell": {
+        "value": null,
+        "format": {
+          "displayFormat": "date"
+        }
+      },
+      "reads": {
+        "value": null,
+        "format": {
+          "displayFormat": "date"
+        }
+      }
+    },
+    {
+      "what": "a date in its own layout, empty",
+      "cell": {
+        "value": null,
+        "format": {
+          "displayFormat": "date",
+          "formatCode": "d mmm yyyy"
+        }
+      },
+      "reads": {
+        "value": null,
+        "format": {
+          "displayFormat": "date",
+          "formatCode": "d mmm yyyy"
+        }
+      }
+    },
+    {
+      "what": "a date in the reader's own layout, empty",
+      "cell": {
+        "value": null,
+        "format": {
+          "displayFormat": "date",
+          "builtinFormat": 14
+        }
+      },
+      "reads": {
+        "value": null,
+        "format": {
+          "displayFormat": "date",
+          "builtinFormat": 14
+        }
+      }
     }
   ],
   "sheets": [

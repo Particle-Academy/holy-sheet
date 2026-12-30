@@ -4,6 +4,8 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-30
+
 ### Security
 
 - **BREAKING (in a minor): a small crafted `.xlsx` or `.ods` can no longer make a

@@ -243,3 +243,4 @@ constants in the `AgentGuideTest`s.
 `ConformanceTest` runs every `exchange/*` suite in fancy-conformance that names
 this package, at the version pinned in `require-dev`; it asserts the pin and a
 vacuity floor, so a loader that finds no rows fails rather than passing.
+`SpreadsheetConformanceTest` does the same for the `spreadsheet/*` suites.

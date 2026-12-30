@@ -4,6 +4,11 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+### Changed
+
+- Tests: the fancy-conformance pin moved from 0.72.0 to 0.75.0 (dev-only), and its
+  `spreadsheet/*` suites run here. No runtime change; nothing to do.
+
 ## [2.16.0] - 2026-12-30
 
 ### Added

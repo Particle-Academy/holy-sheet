@@ -32,6 +32,17 @@ use SimpleXMLElement;
  */
 final class OdsStyles
 {
+    /**
+     * `number:country` on a currency sign -> the LCID NumFmtParser::isoOf()
+     * knows the country's sign by. Any other country is '', which settles no
+     * shared sign: `$` with country AR is not US dollars.
+     */
+    private const COUNTRY_LOCALES = [
+        'US' => '409', 'NZ' => '1409', 'AU' => 'C09', 'CA' => '1009', 'SG' => '1004', 'HK' => 'C04',
+        'TW' => '404', 'MX' => '80A', 'GB' => '809', 'JP' => '411', 'CN' => '804', 'SE' => '41D',
+        'DK' => '406', 'NO' => '414', 'IS' => '40F',
+    ];
+
     /** @var array<string,SimpleXMLElement> content.xml automatic styles, family table-cell */
     private array $automatic = [];
 
@@ -89,10 +100,11 @@ final class OdsStyles
                 }
                 break;
             case 'currency':
-                if ($display !== 'currency') {
-                    $data = ['displayFormat' => 'currency'] + (isset($data['decimals']) ? ['decimals' => $data['decimals']] : []);
-                }
+                // Only when the file names the currency. Without a name the
+                // style's own format stands: a currency nobody named is what
+                // every consumer shows as US dollars.
                 if ($currency !== null && $currency !== '') {
+                    $data = ['displayFormat' => 'currency'] + (isset($data['decimals']) ? ['decimals' => $data['decimals']] : []);
                     $data['currency'] = $currency;
                 }
                 break;
@@ -103,7 +115,8 @@ final class OdsStyles
             italic: $p['italic'],
             textAlign: $p['textAlign'],
             displayFormat: $data['displayFormat'] ?? null,
-            decimals: $data['decimals'] ?? null,
+            // A code carries its own decimal places.
+            decimals: isset($data['formatCode']) ? null : ($data['decimals'] ?? null),
             color: $p['color'],
             backgroundColor: $p['backgroundColor'],
             fontSize: $p['fontSize'] !== null && $p['fontSize'] !== $this->defaultFontSize ? $p['fontSize'] : null,
@@ -112,6 +125,7 @@ final class OdsStyles
             borderBottom: $p['borderBottom'],
             borderLeft: $p['borderLeft'],
             currency: $data['currency'] ?? null,
+            formatCode: $data['formatCode'] ?? null,
         );
 
         return $format->isEmpty() ? null : $format;
@@ -287,9 +301,10 @@ final class OdsStyles
     }
 
     /**
-     * A data style -> displayFormat, decimals, currency.
+     * A data style -> displayFormat, decimals, currency; or, for a currency
+     * whose sign names no currency, the number-format code that shows it.
      *
-     * @return array{displayFormat:string,decimals?:int,currency?:string}|null
+     * @return array{displayFormat?:string,decimals?:int,currency?:string,formatCode?:string}|null
      */
     private function dataFormat(?string $name, int $depth = 0): ?array
     {
@@ -325,7 +340,7 @@ final class OdsStyles
                 // A currency written as literal text around a number: "$#,##0.00"
                 // converted from xlsx arrives this way, not as a currency-style.
                 foreach ($parts->text as $text) {
-                    $iso = self::currencyCode(str_replace(['-', '(', ')', '"', "\u{00A0}"], '', (string) $text));
+                    $iso = NumFmtParser::isoOf(str_replace(['-', '(', ')', '"', "\u{00A0}"], '', (string) $text));
                     if ($iso !== null) {
                         return ['displayFormat' => 'currency', 'decimals' => $decimals ?? 0, 'currency' => $iso];
                     }
@@ -339,11 +354,23 @@ final class OdsStyles
                 return ['displayFormat' => 'percentage', 'decimals' => $decimals ?? 0];
 
             case 'currency-style':
-                $out = ['displayFormat' => 'currency', 'decimals' => $decimals ?? 0];
-                $iso = isset($parts->{'currency-symbol'}) ? self::currencyCode((string) $parts->{'currency-symbol'}) : null;
-                if ($iso !== null) $out['currency'] = $iso;
+                $symbol = isset($parts->{'currency-symbol'}) ? trim((string) $parts->{'currency-symbol'}) : '';
+                if ($symbol !== '') {
+                    $country = $parts->{'currency-symbol'}->attributes(Ns::NUMBER)['country'];
+                    // The element says it is a currency, so three letters are one.
+                    $iso = preg_match('/^[A-Z]{3}$/D', $symbol) === 1
+                        ? $symbol
+                        : NumFmtParser::isoOf($symbol, $country !== null ? (self::COUNTRY_LOCALES[(string) $country] ?? '') : null);
+                    if ($iso !== null) {
+                        return ['displayFormat' => 'currency', 'decimals' => $decimals ?? 0, 'currency' => $iso];
+                    }
+                    $code = self::codeOf($parts, $decimals ?? 0);
+                    if ($code !== null) {
+                        return ['formatCode' => $code, 'decimals' => $decimals ?? 0];
+                    }
+                }
 
-                return $out;
+                return ['displayFormat' => 'number', 'decimals' => $decimals ?? 0];
 
             case 'date-style':
                 foreach (['hours', 'minutes', 'seconds', 'am-pm'] as $timePart) {
@@ -363,12 +390,30 @@ final class OdsStyles
         }
     }
 
-    private static function currencyCode(string $symbol): ?string
+    /**
+     * A currency style as the number-format code that shows the same thing: its
+     * texts and sign as literals around the number, in the order they stand.
+     */
+    private static function codeOf(SimpleXMLElement $parts, int $decimals): ?string
     {
-        $symbol = trim($symbol);
-        if ($symbol === '') return null;
-        if (preg_match('/^[A-Z]{3}$/', $symbol) === 1) return $symbol;
+        $code = '';
+        foreach ($parts as $name => $part) {
+            if ($name === 'text' || $name === 'currency-symbol') {
+                // A literal cannot hold a quote; nothing else in it is special.
+                $text = str_replace('"', '', (string) $part);
+                if ($name === 'currency-symbol' && in_array(trim($text), NumFmtParser::SHARED_SIGNS, true)) {
+                    // Quoted, a `$` would be read back as US dollars.
+                    $code .= '[$'.trim($text).']';
+                } elseif ($text !== '') {
+                    // Neighbouring texts are one literal.
+                    $code = str_ends_with($code, '"') ? substr($code, 0, -1).$text.'"' : $code.'"'.$text.'"';
+                }
+            } elseif ($name === 'number') {
+                $code .= (string) $part->attributes(Ns::NUMBER)['grouping'] === 'true' ? '#,##0' : '0';
+                if ($decimals > 0) $code .= '.'.str_repeat('0', min($decimals, 255));
+            }
+        }
 
-        return NumFmtParser::SYMBOL_TO_ISO[$symbol] ?? null;
+        return strlen($code) <= 255 ? $code : null;
     }
 }

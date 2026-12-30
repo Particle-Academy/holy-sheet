@@ -57,10 +57,17 @@ final class StylesParser
                     ? NumFmtParser::parse($customCode)
                     : NumFmtParser::parseBuiltin($numFmtId);
                 // A code no displayFormat describes is kept verbatim, so it is
-                // reported (and written back) rather than silently lost.
-                $foreign = $numFmtParsed === null && $customCode !== null && trim($customCode) !== '' && strcasecmp(trim($customCode), 'General') !== 0
+                // reported (and written back) rather than silently lost. Excel's
+                // own limit is 255 characters, and so is the validator's: a
+                // longer one is no format, and is left out.
+                $foreign = $numFmtParsed === null && $customCode !== null && trim($customCode) !== '' && strcasecmp(trim($customCode), 'General') !== 0 && strlen($customCode) <= 255
                     ? $customCode
                     : null;
+                // The currency that code names, when it is certain about it.
+                if ($foreign !== null) {
+                    $currency = NumFmtParser::currencyOf($foreign);
+                    if ($currency !== null) $numFmtParsed = ['currency' => $currency];
+                }
 
                 if ($xfs === [] && $font === null && $fill === null && $border === null && !$numFmtParsed && $foreign === null && $align === null) {
                     $xfs[] = null;

@@ -52,11 +52,13 @@ final class NumFmtBuilder
 
     private static function currencyFormat(?string $currency, ?int $decimals): string
     {
-        $symbol = self::currencySymbol($currency ?? 'USD');
+        // Yuan and yen share a sign. The locale beside it is what lets a reader
+        // tell them apart; both show as "¥".
+        $symbol = strtoupper($currency ?? 'USD') === 'CNY' ? '[$¥-804]' : '"'.self::currencySymbol($currency ?? 'USD').'"';
         $d = $decimals ?? 2;
         $body = $d <= 0 ? '#,##0' : ('#,##0.' . str_repeat('0', $d));
         // Format like:  "$"#,##0.00;-"$"#,##0.00
-        return "\"{$symbol}\"{$body};-\"{$symbol}\"{$body}";
+        return "{$symbol}{$body};-{$symbol}{$body}";
     }
 
     private static function currencySymbol(string $iso): string
@@ -66,7 +68,6 @@ final class NumFmtBuilder
             'EUR' => '€',
             'GBP' => '£',
             'JPY' => '¥',
-            'CNY' => '¥',
             'INR' => '₹',
             'AUD' => 'A$',
             'CAD' => 'C$',

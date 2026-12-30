@@ -1,0 +1,1147 @@
+{
+ "about": "A number-format code in a file -> the cell `format` read() returns, and the code the writer emits for that format. Run by all three holy-sheet engines. A code that is not exactly a currency the writer has comes back verbatim as formatCode; `currency` beside it names the currency only when the code is certain about it.",
+ "cases": [
+  {
+   "code": "\"$\"#,##0;-\"$\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "USD"
+   },
+   "rewrites": "\"$\"#,##0;-\"$\"#,##0"
+  },
+  {
+   "code": "\"$\"#,##0.00;-\"$\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "USD"
+   },
+   "rewrites": "\"$\"#,##0.00;-\"$\"#,##0.00"
+  },
+  {
+   "code": "\"$\"#,##0.0000;-\"$\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "USD"
+   },
+   "rewrites": "\"$\"#,##0.0000;-\"$\"#,##0.0000"
+  },
+  {
+   "code": "\"€\"#,##0;-\"€\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "EUR"
+   },
+   "rewrites": "\"€\"#,##0;-\"€\"#,##0"
+  },
+  {
+   "code": "\"€\"#,##0.00;-\"€\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "EUR"
+   },
+   "rewrites": "\"€\"#,##0.00;-\"€\"#,##0.00"
+  },
+  {
+   "code": "\"€\"#,##0.0000;-\"€\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "EUR"
+   },
+   "rewrites": "\"€\"#,##0.0000;-\"€\"#,##0.0000"
+  },
+  {
+   "code": "\"£\"#,##0;-\"£\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "GBP"
+   },
+   "rewrites": "\"£\"#,##0;-\"£\"#,##0"
+  },
+  {
+   "code": "\"£\"#,##0.00;-\"£\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "GBP"
+   },
+   "rewrites": "\"£\"#,##0.00;-\"£\"#,##0.00"
+  },
+  {
+   "code": "\"£\"#,##0.0000;-\"£\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "GBP"
+   },
+   "rewrites": "\"£\"#,##0.0000;-\"£\"#,##0.0000"
+  },
+  {
+   "code": "\"¥\"#,##0;-\"¥\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "JPY"
+   },
+   "rewrites": "\"¥\"#,##0;-\"¥\"#,##0"
+  },
+  {
+   "code": "\"¥\"#,##0.00;-\"¥\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "JPY"
+   },
+   "rewrites": "\"¥\"#,##0.00;-\"¥\"#,##0.00"
+  },
+  {
+   "code": "\"¥\"#,##0.0000;-\"¥\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "JPY"
+   },
+   "rewrites": "\"¥\"#,##0.0000;-\"¥\"#,##0.0000"
+  },
+  {
+   "code": "\"₹\"#,##0;-\"₹\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "INR"
+   },
+   "rewrites": "\"₹\"#,##0;-\"₹\"#,##0"
+  },
+  {
+   "code": "\"₹\"#,##0.00;-\"₹\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "INR"
+   },
+   "rewrites": "\"₹\"#,##0.00;-\"₹\"#,##0.00"
+  },
+  {
+   "code": "\"₹\"#,##0.0000;-\"₹\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "INR"
+   },
+   "rewrites": "\"₹\"#,##0.0000;-\"₹\"#,##0.0000"
+  },
+  {
+   "code": "\"₩\"#,##0;-\"₩\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "KRW"
+   },
+   "rewrites": "\"₩\"#,##0;-\"₩\"#,##0"
+  },
+  {
+   "code": "\"₩\"#,##0.00;-\"₩\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "KRW"
+   },
+   "rewrites": "\"₩\"#,##0.00;-\"₩\"#,##0.00"
+  },
+  {
+   "code": "\"₩\"#,##0.0000;-\"₩\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "KRW"
+   },
+   "rewrites": "\"₩\"#,##0.0000;-\"₩\"#,##0.0000"
+  },
+  {
+   "code": "\"A$\"#,##0;-\"A$\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "AUD"
+   },
+   "rewrites": "\"A$\"#,##0;-\"A$\"#,##0"
+  },
+  {
+   "code": "\"A$\"#,##0.00;-\"A$\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "AUD"
+   },
+   "rewrites": "\"A$\"#,##0.00;-\"A$\"#,##0.00"
+  },
+  {
+   "code": "\"A$\"#,##0.0000;-\"A$\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "AUD"
+   },
+   "rewrites": "\"A$\"#,##0.0000;-\"A$\"#,##0.0000"
+  },
+  {
+   "code": "\"C$\"#,##0;-\"C$\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "CAD"
+   },
+   "rewrites": "\"C$\"#,##0;-\"C$\"#,##0"
+  },
+  {
+   "code": "\"C$\"#,##0.00;-\"C$\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "CAD"
+   },
+   "rewrites": "\"C$\"#,##0.00;-\"C$\"#,##0.00"
+  },
+  {
+   "code": "\"C$\"#,##0.0000;-\"C$\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "CAD"
+   },
+   "rewrites": "\"C$\"#,##0.0000;-\"C$\"#,##0.0000"
+  },
+  {
+   "code": "\"CHF\"#,##0;-\"CHF\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "CHF"
+   },
+   "rewrites": "\"CHF\"#,##0;-\"CHF\"#,##0"
+  },
+  {
+   "code": "\"CHF\"#,##0.00;-\"CHF\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "CHF"
+   },
+   "rewrites": "\"CHF\"#,##0.00;-\"CHF\"#,##0.00"
+  },
+  {
+   "code": "\"CHF\"#,##0.0000;-\"CHF\"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "CHF"
+   },
+   "rewrites": "\"CHF\"#,##0.0000;-\"CHF\"#,##0.0000"
+  },
+  {
+   "code": "\"NZD \"#,##0;-\"NZD \"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "NZD"
+   },
+   "rewrites": "\"NZD \"#,##0;-\"NZD \"#,##0"
+  },
+  {
+   "code": "\"NZD \"#,##0.00;-\"NZD \"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "NZD"
+   },
+   "rewrites": "\"NZD \"#,##0.00;-\"NZD \"#,##0.00"
+  },
+  {
+   "code": "\"NZD \"#,##0.0000;-\"NZD \"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "NZD"
+   },
+   "rewrites": "\"NZD \"#,##0.0000;-\"NZD \"#,##0.0000"
+  },
+  {
+   "code": "\"SEK \"#,##0;-\"SEK \"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "SEK"
+   },
+   "rewrites": "\"SEK \"#,##0;-\"SEK \"#,##0"
+  },
+  {
+   "code": "\"SEK \"#,##0.00;-\"SEK \"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "SEK"
+   },
+   "rewrites": "\"SEK \"#,##0.00;-\"SEK \"#,##0.00"
+  },
+  {
+   "code": "\"SEK \"#,##0.0000;-\"SEK \"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "SEK"
+   },
+   "rewrites": "\"SEK \"#,##0.0000;-\"SEK \"#,##0.0000"
+  },
+  {
+   "code": "\"THB \"#,##0;-\"THB \"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "THB"
+   },
+   "rewrites": "\"THB \"#,##0;-\"THB \"#,##0"
+  },
+  {
+   "code": "\"THB \"#,##0.00;-\"THB \"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "THB"
+   },
+   "rewrites": "\"THB \"#,##0.00;-\"THB \"#,##0.00"
+  },
+  {
+   "code": "\"THB \"#,##0.0000;-\"THB \"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "THB"
+   },
+   "rewrites": "\"THB \"#,##0.0000;-\"THB \"#,##0.0000"
+  },
+  {
+   "code": "\"BTC \"#,##0;-\"BTC \"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "BTC"
+   },
+   "rewrites": "\"BTC \"#,##0;-\"BTC \"#,##0"
+  },
+  {
+   "code": "\"BTC \"#,##0.00;-\"BTC \"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "BTC"
+   },
+   "rewrites": "\"BTC \"#,##0.00;-\"BTC \"#,##0.00"
+  },
+  {
+   "code": "\"BTC \"#,##0.0000;-\"BTC \"#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "BTC"
+   },
+   "rewrites": "\"BTC \"#,##0.0000;-\"BTC \"#,##0.0000"
+  },
+  {
+   "code": "[$¥-804]#,##0;-[$¥-804]#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "CNY"
+   },
+   "rewrites": "[$¥-804]#,##0;-[$¥-804]#,##0"
+  },
+  {
+   "code": "[$¥-804]#,##0.00;-[$¥-804]#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "CNY"
+   },
+   "rewrites": "[$¥-804]#,##0.00;-[$¥-804]#,##0.00"
+  },
+  {
+   "code": "[$¥-804]#,##0.0000;-[$¥-804]#,##0.0000",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 4,
+    "currency": "CNY"
+   },
+   "rewrites": "[$¥-804]#,##0.0000;-[$¥-804]#,##0.0000"
+  },
+  {
+   "code": "\"NZD \"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "NZD"
+   },
+   "rewrites": "\"NZD \"#,##0;-\"NZD \"#,##0"
+  },
+  {
+   "code": "\"NZD \"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "NZD"
+   },
+   "rewrites": "\"NZD \"#,##0.00;-\"NZD \"#,##0.00"
+  },
+  {
+   "code": "\"$\"#,##0.00",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "USD"
+   },
+   "rewrites": "\"$\"#,##0.00;-\"$\"#,##0.00"
+  },
+  {
+   "code": "\"CHF\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "CHF"
+   },
+   "rewrites": "\"CHF\"#,##0;-\"CHF\"#,##0"
+  },
+  {
+   "code": "\"A$\"#,##0",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 0,
+    "currency": "AUD"
+   },
+   "rewrites": "\"A$\"#,##0;-\"A$\"#,##0"
+  },
+  {
+   "code": "[$NZD] #,##0.00",
+   "format": {
+    "currency": "NZD",
+    "formatCode": "[$NZD] #,##0.00"
+   },
+   "rewrites": "[$NZD] #,##0.00"
+  },
+  {
+   "code": "[$NZ$-1409]#,##0.00",
+   "format": {
+    "currency": "NZD",
+    "formatCode": "[$NZ$-1409]#,##0.00"
+   },
+   "rewrites": "[$NZ$-1409]#,##0.00"
+  },
+  {
+   "code": "[$$-1409]#,##0.00",
+   "format": {
+    "currency": "NZD",
+    "formatCode": "[$$-1409]#,##0.00"
+   },
+   "rewrites": "[$$-1409]#,##0.00"
+  },
+  {
+   "code": "[$$-409]#,##0.00",
+   "format": {
+    "currency": "USD",
+    "formatCode": "[$$-409]#,##0.00"
+   },
+   "rewrites": "[$$-409]#,##0.00"
+  },
+  {
+   "code": "[$$-C09]#,##0.00",
+   "format": {
+    "currency": "AUD",
+    "formatCode": "[$$-C09]#,##0.00"
+   },
+   "rewrites": "[$$-C09]#,##0.00"
+  },
+  {
+   "code": "[$$-c09]#,##0",
+   "format": {
+    "currency": "AUD",
+    "formatCode": "[$$-c09]#,##0"
+   },
+   "rewrites": "[$$-c09]#,##0"
+  },
+  {
+   "code": "[$$-1009]#,##0.00",
+   "format": {
+    "currency": "CAD",
+    "formatCode": "[$$-1009]#,##0.00"
+   },
+   "rewrites": "[$$-1009]#,##0.00"
+  },
+  {
+   "code": "#,##0.00 [$€-407]",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "#,##0.00 [$€-407]"
+   },
+   "rewrites": "#,##0.00 [$€-407]"
+  },
+  {
+   "code": "[$€-407]",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "[$€-407]"
+   },
+   "rewrites": "[$€-407]"
+  },
+  {
+   "code": "[$€-2] #,##0.00",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "[$€-2] #,##0.00"
+   },
+   "rewrites": "[$€-2] #,##0.00"
+  },
+  {
+   "code": "[$€-x-euro2]\\ #,##0.00",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "[$€-x-euro2]\\ #,##0.00"
+   },
+   "rewrites": "[$€-x-euro2]\\ #,##0.00"
+  },
+  {
+   "code": "[$£-809]#,##0.00",
+   "format": {
+    "currency": "GBP",
+    "formatCode": "[$£-809]#,##0.00"
+   },
+   "rewrites": "[$£-809]#,##0.00"
+  },
+  {
+   "code": "[$¥-411]#,##0",
+   "format": {
+    "currency": "JPY",
+    "formatCode": "[$¥-411]#,##0"
+   },
+   "rewrites": "[$¥-411]#,##0"
+  },
+  {
+   "code": "[$￥-411]#,##0",
+   "format": {
+    "currency": "JPY",
+    "formatCode": "[$￥-411]#,##0"
+   },
+   "rewrites": "[$￥-411]#,##0"
+  },
+  {
+   "code": "[$¥-804]#,##0.000;[Red]-0",
+   "format": {
+    "currency": "CNY",
+    "formatCode": "[$¥-804]#,##0.000;[Red]-0"
+   },
+   "rewrites": "[$¥-804]#,##0.000;[Red]-0"
+  },
+  {
+   "code": "#,##0.00\\ [$kr-41D]",
+   "format": {
+    "currency": "SEK",
+    "formatCode": "#,##0.00\\ [$kr-41D]"
+   },
+   "rewrites": "#,##0.00\\ [$kr-41D]"
+  },
+  {
+   "code": "[$kr.-406]\\ #,##0.00",
+   "format": {
+    "currency": "DKK",
+    "formatCode": "[$kr.-406]\\ #,##0.00"
+   },
+   "rewrites": "[$kr.-406]\\ #,##0.00"
+  },
+  {
+   "code": "[$kr-414]\\ #,##0.00",
+   "format": {
+    "currency": "NOK",
+    "formatCode": "[$kr-414]\\ #,##0.00"
+   },
+   "rewrites": "[$kr-414]\\ #,##0.00"
+  },
+  {
+   "code": "#,##0.00 [$USD]",
+   "format": {
+    "currency": "USD",
+    "formatCode": "#,##0.00 [$USD]"
+   },
+   "rewrites": "#,##0.00 [$USD]"
+  },
+  {
+   "code": "[$USD-1409]#,##0",
+   "format": {
+    "currency": "USD",
+    "formatCode": "[$USD-1409]#,##0"
+   },
+   "rewrites": "[$USD-1409]#,##0"
+  },
+  {
+   "code": "#,##0.00 \"€\"",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "#,##0.00 \"€\""
+   },
+   "rewrites": "#,##0.00 \"€\""
+  },
+  {
+   "code": "#,##0.00\\ \"€\"",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "#,##0.00\\ \"€\""
+   },
+   "rewrites": "#,##0.00\\ \"€\""
+  },
+  {
+   "code": "#,##0.00 \"€\"",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "#,##0.00 \"€\""
+   },
+   "rewrites": "#,##0.00 \"€\""
+  },
+  {
+   "code": "#,##0.00\" €\"",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "#,##0.00\" €\""
+   },
+   "rewrites": "#,##0.00\" €\""
+  },
+  {
+   "code": "#,##0.00 \"SEK\"",
+   "format": {
+    "currency": "SEK",
+    "formatCode": "#,##0.00 \"SEK\""
+   },
+   "rewrites": "#,##0.00 \"SEK\""
+  },
+  {
+   "code": "#,##0.00\\ €",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "#,##0.00\\ €"
+   },
+   "rewrites": "#,##0.00\\ €"
+  },
+  {
+   "code": "€#,##0.00",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "€#,##0.00"
+   },
+   "rewrites": "€#,##0.00"
+  },
+  {
+   "code": "$#,##0.00",
+   "format": {
+    "currency": "USD",
+    "formatCode": "$#,##0.00"
+   },
+   "rewrites": "$#,##0.00"
+  },
+  {
+   "code": "\\$#,##0.00",
+   "format": {
+    "currency": "USD",
+    "formatCode": "\\$#,##0.00"
+   },
+   "rewrites": "\\$#,##0.00"
+  },
+  {
+   "code": "\"NZD \"0.00",
+   "format": {
+    "currency": "NZD",
+    "formatCode": "\"NZD \"0.00"
+   },
+   "rewrites": "\"NZD \"0.00"
+  },
+  {
+   "code": "\"€ \"#,##0.00",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "\"€ \"#,##0.00"
+   },
+   "rewrites": "\"€ \"#,##0.00"
+  },
+  {
+   "code": "_-* #,##0.00\\ \"€\"_-;\\-* #,##0.00\\ \"€\"_-",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "_-* #,##0.00\\ \"€\"_-;\\-* #,##0.00\\ \"€\"_-"
+   },
+   "rewrites": "_-* #,##0.00\\ \"€\"_-;\\-* #,##0.00\\ \"€\"_-"
+  },
+  {
+   "code": "#,##0.00 \"kr\"",
+   "format": {
+    "formatCode": "#,##0.00 \"kr\""
+   },
+   "rewrites": "#,##0.00 \"kr\""
+  },
+  {
+   "code": "\"kr \"#,##0.00",
+   "format": {
+    "formatCode": "\"kr \"#,##0.00"
+   },
+   "rewrites": "\"kr \"#,##0.00"
+  },
+  {
+   "code": "\"kr\"#,##0",
+   "format": {
+    "formatCode": "\"kr\"#,##0"
+   },
+   "rewrites": "\"kr\"#,##0"
+  },
+  {
+   "code": "\"Rs.\"#,##0.00",
+   "format": {
+    "formatCode": "\"Rs.\"#,##0.00"
+   },
+   "rewrites": "\"Rs.\"#,##0.00"
+  },
+  {
+   "code": "\"R$ \"#,##0.00",
+   "format": {
+    "formatCode": "\"R$ \"#,##0.00"
+   },
+   "rewrites": "\"R$ \"#,##0.00"
+  },
+  {
+   "code": "\"S$\"#,##0",
+   "format": {
+    "formatCode": "\"S$\"#,##0"
+   },
+   "rewrites": "\"S$\"#,##0"
+  },
+  {
+   "code": "[$$-2C0A]#,##0.00",
+   "format": {
+    "formatCode": "[$$-2C0A]#,##0.00"
+   },
+   "rewrites": "[$$-2C0A]#,##0.00"
+  },
+  {
+   "code": "[$$-240A]#,##0",
+   "format": {
+    "formatCode": "[$$-240A]#,##0"
+   },
+   "rewrites": "[$$-240A]#,##0"
+  },
+  {
+   "code": "[$£-C01]#,##0",
+   "format": {
+    "formatCode": "[$£-C01]#,##0"
+   },
+   "rewrites": "[$£-C01]#,##0"
+  },
+  {
+   "code": "[$kr]#,##0",
+   "format": {
+    "formatCode": "[$kr]#,##0"
+   },
+   "rewrites": "[$kr]#,##0"
+  },
+  {
+   "code": "[$R$-416]#,##0.00",
+   "format": {
+    "formatCode": "[$R$-416]#,##0.00"
+   },
+   "rewrites": "[$R$-416]#,##0.00"
+  },
+  {
+   "code": "\"zł\"#,##0.00",
+   "format": {
+    "formatCode": "\"zł\"#,##0.00"
+   },
+   "rewrites": "\"zł\"#,##0.00"
+  },
+  {
+   "code": "#,##0.00 [$zł-415]",
+   "format": {
+    "formatCode": "#,##0.00 [$zł-415]"
+   },
+   "rewrites": "#,##0.00 [$zł-415]"
+  },
+  {
+   "code": "\"₽\"#,##0",
+   "format": {
+    "formatCode": "\"₽\"#,##0"
+   },
+   "rewrites": "\"₽\"#,##0"
+  },
+  {
+   "code": "[$NZ$-409]#,##0",
+   "format": {
+    "formatCode": "[$NZ$-409]#,##0"
+   },
+   "rewrites": "[$NZ$-409]#,##0"
+  },
+  {
+   "code": "[$$-zz]#,##0",
+   "format": {
+    "formatCode": "[$$-zz]#,##0"
+   },
+   "rewrites": "[$$-zz]#,##0"
+  },
+  {
+   "code": "\"nzd \"#,##0;-\"nzd \"#,##0",
+   "format": {
+    "formatCode": "\"nzd \"#,##0;-\"nzd \"#,##0"
+   },
+   "rewrites": "\"nzd \"#,##0;-\"nzd \"#,##0"
+  },
+  {
+   "code": "\"₿\"#,##0.0000",
+   "format": {
+    "formatCode": "\"₿\"#,##0.0000"
+   },
+   "rewrites": "\"₿\"#,##0.0000"
+  },
+  {
+   "code": "\"USD\" #,##0 \"EUR\"",
+   "format": {
+    "formatCode": "\"USD\" #,##0 \"EUR\""
+   },
+   "rewrites": "\"USD\" #,##0 \"EUR\""
+  },
+  {
+   "code": "[$€-407]#,##0 \"GBP\"",
+   "format": {
+    "formatCode": "[$€-407]#,##0 \"GBP\""
+   },
+   "rewrites": "[$€-407]#,##0 \"GBP\""
+  },
+  {
+   "code": "\"Qty \"0",
+   "format": {
+    "formatCode": "\"Qty \"0"
+   },
+   "rewrites": "\"Qty \"0"
+  },
+  {
+   "code": "\"Qty \"#,##0",
+   "format": {
+    "formatCode": "\"Qty \"#,##0"
+   },
+   "rewrites": "\"Qty \"#,##0"
+  },
+  {
+   "code": "\"QTY \"#,##0",
+   "format": {
+    "formatCode": "\"QTY \"#,##0"
+   },
+   "rewrites": "\"QTY \"#,##0"
+  },
+  {
+   "code": "\"No. \"0",
+   "format": {
+    "formatCode": "\"No. \"0"
+   },
+   "rewrites": "\"No. \"0"
+  },
+  {
+   "code": "0 \"units\"",
+   "format": {
+    "formatCode": "0 \"units\""
+   },
+   "rewrites": "0 \"units\""
+  },
+  {
+   "code": "\"Week \"0.0",
+   "format": {
+    "formatCode": "\"Week \"0.0"
+   },
+   "rewrites": "\"Week \"0.0"
+  },
+  {
+   "code": "#,##0 \"m²\"",
+   "format": {
+    "formatCode": "#,##0 \"m²\""
+   },
+   "rewrites": "#,##0 \"m²\""
+  },
+  {
+   "code": "\"~\"#,##0.00",
+   "format": {
+    "formatCode": "\"~\"#,##0.00"
+   },
+   "rewrites": "\"~\"#,##0.00"
+  },
+  {
+   "code": "\"Total USD: \"0",
+   "format": {
+    "formatCode": "\"Total USD: \"0"
+   },
+   "rewrites": "\"Total USD: \"0"
+  },
+  {
+   "code": "\"5% \"0",
+   "format": {
+    "formatCode": "\"5% \"0"
+   },
+   "rewrites": "\"5% \"0"
+  },
+  {
+   "code": "0 \"days\"",
+   "format": {
+    "formatCode": "0 \"days\""
+   },
+   "rewrites": "0 \"days\""
+  },
+  {
+   "code": "#,##0_%",
+   "format": {
+    "formatCode": "#,##0_%"
+   },
+   "rewrites": "#,##0_%"
+  },
+  {
+   "code": "#,##0\\%",
+   "format": {
+    "formatCode": "#,##0\\%"
+   },
+   "rewrites": "#,##0\\%"
+  },
+  {
+   "code": "0.000 \"kg\"",
+   "format": {
+    "formatCode": "0.000 \"kg\""
+   },
+   "rewrites": "0.000 \"kg\""
+  },
+  {
+   "code": "#,##0.00\"kr",
+   "format": {
+    "formatCode": "#,##0.00\"kr"
+   },
+   "rewrites": "#,##0.00\"kr"
+  },
+  {
+   "code": "#,##0.00[$NZD",
+   "format": {
+    "formatCode": "#,##0.00[$NZD"
+   },
+   "rewrites": "#,##0.00[$NZD"
+  },
+  {
+   "code": "\"",
+   "format": {
+    "formatCode": "\""
+   },
+   "rewrites": "\""
+  },
+  {
+   "code": "#,##0.00",
+   "format": {
+    "displayFormat": "number",
+    "decimals": 2
+   },
+   "rewrites": "#,##0.00"
+  },
+  {
+   "code": "0.00%",
+   "format": {
+    "displayFormat": "percentage",
+    "decimals": 2
+   },
+   "rewrites": "0.00%"
+  },
+  {
+   "code": "yyyy-mm-dd",
+   "format": {
+    "displayFormat": "date"
+   },
+   "rewrites": "yyyy-mm-dd"
+  },
+  {
+   "code": "[$-409]d mmm yyyy",
+   "format": {
+    "displayFormat": "date"
+   },
+   "rewrites": "yyyy-mm-dd"
+  },
+  {
+   "code": "[$$]#,##0.00",
+   "format": {
+    "formatCode": "[$$]#,##0.00"
+   },
+   "rewrites": "[$$]#,##0.00"
+  },
+  {
+   "code": "[$¥] #,##0",
+   "format": {
+    "formatCode": "[$¥] #,##0"
+   },
+   "rewrites": "[$¥] #,##0"
+  },
+  {
+   "code": "[$€]#,##0.00",
+   "format": {
+    "currency": "EUR",
+    "formatCode": "[$€]#,##0.00"
+   },
+   "rewrites": "[$€]#,##0.00"
+  }
+ ],
+ "ods": [
+  {
+   "what": "a dollar sign with no country",
+   "style": "<number:currency-style style:name=\"N1\"><number:currency-symbol>$</number:currency-symbol><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "USD"
+   }
+  },
+  {
+   "what": "a dollar sign, United States",
+   "style": "<number:currency-style style:name=\"N1\"><number:currency-symbol number:language=\"en\" number:country=\"US\">$</number:currency-symbol><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "USD"
+   }
+  },
+  {
+   "what": "a dollar sign, New Zealand",
+   "style": "<number:currency-style style:name=\"N1\"><number:currency-symbol number:language=\"en\" number:country=\"NZ\">$</number:currency-symbol><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "NZD"
+   }
+  },
+  {
+   "what": "a dollar sign, a country this reader has no currency for",
+   "style": "<number:currency-style style:name=\"N1\"><number:currency-symbol number:language=\"es\" number:country=\"AR\">$</number:currency-symbol><number:text> </number:text><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"currency\"",
+   "format": {
+    "formatCode": "[$$]\" \"#,##0.00"
+   }
+  },
+  {
+   "what": "a yuan sign",
+   "style": "<number:currency-style style:name=\"N1\"><number:currency-symbol number:language=\"zh\" number:country=\"CN\">¥</number:currency-symbol><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "CNY"
+   }
+  },
+  {
+   "what": "a euro sign, whatever the country",
+   "style": "<number:currency-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><number:text> </number:text><number:currency-symbol number:language=\"de\" number:country=\"AT\">€</number:currency-symbol></number:currency-style>",
+   "attrs": "office:value-type=\"currency\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "EUR"
+   }
+  },
+  {
+   "what": "three letters",
+   "style": "<number:currency-style style:name=\"N1\"><number:currency-symbol>NZD</number:currency-symbol><number:text> </number:text><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "NZD"
+   }
+  },
+  {
+   "what": "krona, Sweden",
+   "style": "<number:currency-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><number:text> </number:text><number:currency-symbol number:language=\"sv\" number:country=\"SE\">kr</number:currency-symbol></number:currency-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "SEK"
+   }
+  },
+  {
+   "what": "krona, nobody says whose",
+   "style": "<number:currency-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><number:text> </number:text><number:currency-symbol>kr</number:currency-symbol></number:currency-style>",
+   "attrs": "office:value-type=\"currency\"",
+   "format": {
+    "formatCode": "#,##0.00\" kr\""
+   }
+  },
+  {
+   "what": "krona, and the cell names the currency",
+   "style": "<number:currency-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/><number:text> </number:text><number:currency-symbol>kr</number:currency-symbol></number:currency-style>",
+   "attrs": "office:value-type=\"currency\" office:currency=\"NOK\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "NOK"
+   }
+  },
+  {
+   "what": "a sign with a quote in it",
+   "style": "<number:currency-style style:name=\"N1\"><number:currency-symbol>k\"r</number:currency-symbol><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "formatCode": "\"kr\"#,##0.00"
+   }
+  },
+  {
+   "what": "a currency style with no sign",
+   "style": "<number:currency-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"currency\"",
+   "format": {
+    "displayFormat": "number",
+    "decimals": 2
+   }
+  },
+  {
+   "what": "a currency value nobody names, in a number style",
+   "style": "<number:number-style style:name=\"N1\"><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style>",
+   "attrs": "office:value-type=\"currency\"",
+   "format": {
+    "displayFormat": "number",
+    "decimals": 2
+   }
+  },
+  {
+   "what": "letters written as text",
+   "style": "<number:number-style style:name=\"N1\"><number:text>NZD </number:text><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "currency",
+    "decimals": 2,
+    "currency": "NZD"
+   }
+  },
+  {
+   "what": "text that is not a currency",
+   "style": "<number:number-style style:name=\"N1\"><number:text>QTY </number:text><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:number-style>",
+   "attrs": "office:value-type=\"float\"",
+   "format": {
+    "displayFormat": "number",
+    "decimals": 2
+   }
+  },
+  {
+   "what": "a sign too long for a format code",
+   "style": "<number:currency-style style:name=\"N1\"><number:currency-symbol>kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk</number:currency-symbol><number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\" number:grouping=\"true\"/></number:currency-style>",
+   "attrs": "office:value-type=\"currency\"",
+   "format": {
+    "displayFormat": "number",
+    "decimals": 2
+   }
+  }
+ ]
+}

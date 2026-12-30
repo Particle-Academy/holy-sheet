@@ -161,6 +161,13 @@ the same shape as a foreign code read from a file, so `StylesRegistry` emits it
 verbatim. The column type still coerces the value (a `date` column's strings
 become serials) through the type-derived format `Normalizer` keeps beside it.
 
+**A currency is never returned without its name.** Every consumer reads
+`displayFormat: "currency"` with no `currency` as US dollars, so `NumFmtParser`
+returns the triple only for a code it can name and that the writer writes the
+same way. Every other code comes back verbatim as `formatCode`, with `currency`
+beside it (and no `displayFormat`) when the code is certain about it. The cases
+are holy-sheet's `tests/fixtures/num-fmt/cases.json`, run by all three engines.
+
 ## The formula linter (`Schema\FormulaLinter`)
 
 `Agent::lint()` evaluates every formula and reports cells whose value is an

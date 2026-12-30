@@ -4,6 +4,14 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-30
+
+### Added
+
+- The JSON Schema for a cell's `format` lists `currency` and `formatCode`. Both
+  were accepted and written before, but a caller held to the schema could not
+  send them.
+
 ### Changed
 
 - Tests: the fancy-conformance pin moved from 0.72.0 to 0.75.0 (dev-only), and its
@@ -15,34 +23,6 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
   the old replay did not; a later op in the list that writes the old formula
   still wins. If you corrected the formulas yourself after a rename, that code
   finds nothing left to correct.
-
-### Fixed
-
-- `rename_sheet` left everything on the old name: `=Data!B1*2` went on asking
-  for a sheet that was gone. Formulas on every sheet, chart ranges, the source
-  of a dropdown, defined names and `activeSheet` now follow the new name, with
-  quotes where the name needs them (`'Q1 data'!B1`). Text that mentions the
-  sheet stays as it is.
-- `remove_sheet` leaves `#REF!` where the sheet was read (`=#REF!B1*2`), as a
-  spreadsheet application does, and drops the stored result of those cells.
-  Before, a sheet added later under the same name was read in its place. A
-  dropdown that took its choices from the removed sheet does not pass
-  `validate()` until it has another source, as before.
-- A formula with `#REF!` in it is reported by `lint()` as `#REF!`, with a hint
-  that says so. It was `#NAME?`.
-- A chart range on a removed sheet (`#REF!$B$1:$B$3`) is read and written as it
-  is, not as a sheet called `#REF`.
-
-## [2.16.0] - 2026-12-30
-
-### Added
-
-- The JSON Schema for a cell's `format` lists `currency` and `formatCode`. Both
-  were accepted and written before, but a caller held to the schema could not
-  send them.
-
-### Changed
-
 - **BREAKING (in a minor): `read()` returns a currency only when the file names
   one.** An amount formatted with a sign that belongs to no single currency
   (`"kr"#,##0`, `"R$ "#,##0.00`), or with text that is not a currency at all
@@ -175,6 +155,20 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 - A `%` inside text (`"5% "0`) no longer makes a number read as a percentage.
 - **A corrupt archive entry always gives the typed `archive_corrupt` refusal.** PHP warns about such an entry, and a host whose error handler ignores `@` got its own exception instead. Nothing to do.
 - `exchange/report-kinds`: `tracked-change` is an approximated kind (fancy-conformance 0.61.0 row 0033-tracked-change). Before this the closed list returned no classification for it. Nothing to do.
+- `rename_sheet` left everything on the old name: `=Data!B1*2` went on asking
+  for a sheet that was gone. Formulas on every sheet, chart ranges, the source
+  of a dropdown, defined names and `activeSheet` now follow the new name, with
+  quotes where the name needs them (`'Q1 data'!B1`). Text that mentions the
+  sheet stays as it is.
+- `remove_sheet` leaves `#REF!` where the sheet was read (`=#REF!B1*2`), as a
+  spreadsheet application does, and drops the stored result of those cells.
+  Before, a sheet added later under the same name was read in its place. A
+  dropdown that took its choices from the removed sheet does not pass
+  `validate()` until it has another source, as before.
+- A formula with `#REF!` in it is reported by `lint()` as `#REF!`, with a hint
+  that says so. It was `#NAME?`.
+- A chart range on a removed sheet (`#REF!$B$1:$B$3`) is read and written as it
+  is, not as a sheet called `#REF`.
 
 ### Security
 

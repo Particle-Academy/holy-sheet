@@ -65,9 +65,11 @@ final class WorkbookSchema
                 if ($cell->value === null) {
                     continue;
                 }
-                // Serialization distinguishes strings, integers, floats (also
-                // negative zero) and booleans. Large values never enter the pool.
-                $key = is_string($cell->value) && strlen($cell->value) > 128 ? null : serialize($cell->value);
+                // Typed keys keep floats exact even when the app lowers
+                // serialize_precision, including negative zero. Large strings
+                // never enter the pool.
+                $key = is_string($cell->value) && strlen($cell->value) > 128 ? null
+                    : (is_float($cell->value) ? 'd:'.pack('d', $cell->value) : serialize($cell->value));
                 if ($key !== null && (isset($plain[$key]) || count($plain) < 1024)) {
                     $cellSchema = $plain[$key] ??= ['value' => $cell->value];
                 } else {

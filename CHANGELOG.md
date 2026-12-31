@@ -6,7 +6,7 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ### Changed
 
-- Reading large worksheets uses less memory: worksheet parts over 16 MiB are parsed in cell batches, and identical plain cell records share storage until edited. Results, read limits and refusal messages are unchanged. **Consumer action:** none.
+- Reading large worksheets uses less memory: worksheet parts over 16 MiB are parsed in cell batches, and repeated plain cell records can share storage until edited. Results, read limits and refusal messages are unchanged. **Consumer action:** none.
 
 ## [2.19.0] - 2026-12-31
 

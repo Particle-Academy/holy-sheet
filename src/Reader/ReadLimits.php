@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace HolySheet\Reader;
 
 use HolySheet\Archive\SourceArchive;
+use HolySheet\Archive\OdsBudget;
 use HolySheet\Archive\TagLimit;
 use HolySheet\Exceptions\ArchiveRefused;
 use HolySheet\Exceptions\ReadLimitExceeded;
@@ -87,6 +88,8 @@ final class ReadLimits
         'maxStyles' => 50000,
         'maxStructureElements' => 500000,
         'maxElements' => 8388608,
+        'maxOdsElements' => 2500000,
+        'maxOdsAttributes' => 4000000,
         'maxAttributes' => 256,
         'maxNamespaceLookups' => 268435456,
     ];
@@ -110,6 +113,21 @@ final class ReadLimits
      * `maxExpandedBytes`, `maxCompressionRatio`.
      */
     public const ARCHIVE_DEFAULTS = SourceArchive::DEFAULTS;
+
+    private ?OdsBudget $ods = null;
+
+    /** Enable the aggregate ODS-only budget before template classification. */
+    public function forOds(): self
+    {
+        $this->ods ??= new OdsBudget($this->limits);
+
+        return $this;
+    }
+
+    public function odsPart(string $name, ?string $xml): void
+    {
+        if ($xml !== null) $this->ods?->check($xml, $name);
+    }
 
     private int $cells = 0;
 

@@ -4,6 +4,10 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+### Security
+
+- ODS reads now refuse more than 2,500,000 XML elements or 4,000,000 XML attributes across parsed parts before building trees, including template classification. **Consumer action:** trusted files above these defaults need explicit `limits.maxOdsElements` / `limits.maxOdsAttributes` overrides. XLSX defaults and the existing repeat limits are unchanged.
+
 ### Changed
 
 - Reading large worksheets uses less memory: worksheet parts over 16 MiB are parsed in cell batches, and repeated plain cell records can share storage until edited. Results, read limits and refusal messages are unchanged. **Consumer action:** none.

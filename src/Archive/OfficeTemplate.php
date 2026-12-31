@@ -236,6 +236,8 @@ final class OfficeTemplate
         $limits->elements($zip->read('content.xml') ?? '');
         $limits->declaration($zip->read('META-INF/manifest.xml') ?? '');
         $limits->stylesPart('content.xml', $zip->read('content.xml') ?? '');
+        $limits->odsPart('content.xml', $zip->read('content.xml'));
+        $limits->odsPart('META-INF/manifest.xml', $zip->read('META-INF/manifest.xml'));
         $content = self::dom($zip->read('content.xml'));
         $body = $content !== null ? self::firstByLocalName($content, 'body') : null;
         $first = null;

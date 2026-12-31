@@ -1,6 +1,13 @@
 {
   "about": "CC-fancy-0012 sheet selection + rows view, and CC-fancy-0013 read limits. Read by all three ports; every expectation is written by hand. `cells` is how many cells each sheet has, `seconds` how long a read may take, `megabytes` the memory a runner with a memory limit needs, `derivedLimits` what a limit nobody gave becomes. Options are PHP's: read(bytes, {sheet, limits}) and rows(sheet, {formulas, maxCells}).",
   "read": [
+    {"name": "maxOdsElements aggregates ODS parts before trees at 5", "file": "resource-budget.ods", "options": {"limits": {"maxOdsElements": 5}}, "refused": {"reason": "read_limit", "limit": "maxOdsElements", "max": 5, "actual": 6, "message": "Spreadsheet refused: the ODS workbook has at least 6 XML elements, over the limit of 5 XML elements (maxOdsElements) by at least 1."}},
+    {"name": "maxOdsAttributes aggregates ODS parts before trees at 5", "file": "resource-budget.ods", "options": {"limits": {"maxOdsAttributes": 5}}, "refused": {"reason": "read_limit", "limit": "maxOdsAttributes", "max": 5, "actual": 6, "message": "Spreadsheet refused: the ODS workbook has at least 6 XML attributes, over the limit of 5 XML attributes (maxOdsAttributes) by at least 1."}},
+    {"name": "maxOdsElements aggregates ODS parts before trees at 7", "file": "resource-budget-parts.ods", "options": {"limits": {"maxOdsElements": 7}}, "refused": {"reason": "read_limit", "limit": "maxOdsElements", "max": 7, "actual": 8, "message": "Spreadsheet refused: the ODS workbook has at least 8 XML elements, over the limit of 7 XML elements (maxOdsElements) by at least 1."}},
+    {"name": "maxOdsAttributes aggregates ODS parts before trees at 6", "file": "resource-budget-parts.ods", "options": {"limits": {"maxOdsAttributes": 6}}, "refused": {"reason": "read_limit", "limit": "maxOdsAttributes", "max": 6, "actual": 7, "message": "Spreadsheet refused: the ODS workbook has at least 7 XML attributes, over the limit of 6 XML attributes (maxOdsAttributes) by at least 1."}},
+    {"name": "resource-budget.ods accepts exact ODS counts once", "file": "resource-budget.ods", "options": {"limits": {"maxOdsElements": 6, "maxOdsAttributes": 6}}, "sheets": ["Data"], "cells": [1]},
+    {"name": "resource-budget.ots accepts exact ODS counts once", "file": "resource-budget.ots", "options": {"limits": {"maxOdsElements": 6, "maxOdsAttributes": 6}}, "sheets": ["Data"], "cells": [1]},
+    {"name": "ODS budgets do not reduce XLSX defaults", "file": "two-sheets.xlsx", "options": {"limits": {"maxOdsElements": 1, "maxOdsAttributes": 1}}, "sheets": ["Data", "Summary"]},
     {"name": "defaults read every sheet", "file": "two-sheets.xlsx", "options": {}, "sheets": ["Data", "Summary"]},
     {"name": "sheet selects one sheet by name", "file": "two-sheets.xlsx", "options": {"sheet": "Summary"}, "sheets": ["Summary"]},
     {"name": "an unknown sheet lists the names", "file": "two-sheets.xlsx", "options": {"sheet": "Nope"},
@@ -162,7 +169,7 @@
   ],
   "defaultLimits": {"maxRows": 1048576, "maxColumns": 16384, "maxCells": 5368709, "maxSharedStrings": 20000000, "maxDataValidations": 100000,
     "maxRepeatedCells": 250000, "maxRepeatedTextBytes": 268435456, "maxMergedRegions": 100000, "maxColumnDefinitions": 16384,
-    "maxSheets": 10000, "maxStyles": 50000, "maxStructureElements": 500000, "maxElements": 8388608, "maxAttributes": 256, "maxNamespaceLookups": 268435456},
+    "maxSheets": 10000, "maxStyles": 50000, "maxStructureElements": 500000, "maxElements": 8388608, "maxOdsElements": 2500000, "maxOdsAttributes": 4000000, "maxAttributes": 256, "maxNamespaceLookups": 268435456},
   "derivedLimits": [
     {"limits": {}, "then": {"maxCells": 5368709, "maxRepeatedTextBytes": 268435456, "maxElements": 8388608, "maxColumnDefinitions": 16384, "maxNamespaceLookups": 268435456}},
     {"limits": {"maxPartBytes": 134217728, "maxExpandedBytes": 536870912}, "then": {"maxCells": 10737418, "maxRepeatedTextBytes": 536870912, "maxElements": 16777216, "maxColumnDefinitions": 16384, "maxNamespaceLookups": 536870912}},

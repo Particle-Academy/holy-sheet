@@ -66,6 +66,9 @@ internal.
 `Laravel/`, `Toolkit/` and `Schema\Dumper` exist only here. Neither port has
 them, and that is deliberate, not an omission to fill in from a port.
 
+
+The ODS reader enables an aggregate `OdsBudget` before template classification. It counts elements and attributes in each unique parsed part before any tree; malformed markup is scanned conservatively in linear steps. Its fixed `maxOdsElements` and `maxOdsAttributes` defaults are separate from XLSX and do not grow with archive byte limits. Keep the three counters and `reader-ods-shapes.json` in step.
+
 ## Invariants
 
 **`HolySheet::VERSION` must equal the newest released heading in

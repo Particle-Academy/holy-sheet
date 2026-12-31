@@ -87,12 +87,15 @@ final class OdsReader
      */
     public function readArchive(SourceArchive $zip, string $path = '(bytes)', ?string $only = null, ?ReadLimits $limits = null): Workbook
     {
-        $this->limits = $limits ?? ReadLimits::from();
+        $this->limits = ($limits ?? ReadLimits::from())->forOds();
         $counted = $this->limits;
         $sourceKind = OfficeTemplate::kind($zip, $path, $counted);
         $read = static function (string $part, bool $mixed = false) use ($zip, $counted): ?string {
             $xml = $zip->read($part);
-            if ($xml !== null) $counted->part($part, $xml, $mixed);
+            if ($xml !== null) {
+                $counted->part($part, $xml, $mixed);
+                $counted->odsPart($part, $xml);
+            }
 
             return $xml;
         };

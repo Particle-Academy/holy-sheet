@@ -87,6 +87,8 @@ return [
         'maxSheets' => 10000,
         'maxStyles' => 50000,
         'maxStructureElements' => 500000,
+        'maxOdsElements' => 2500000,
+        'maxOdsAttributes' => 4000000,
         'maxAttributes' => 256,
 
         // Not set here, so that each grows when you raise the limit it follows.

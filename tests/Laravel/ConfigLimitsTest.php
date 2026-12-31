@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use HolySheet\Exceptions\ArchiveRefused;
+use HolySheet\Exceptions\ReadLimitExceeded;
 use HolySheet\HolySheet;
 use HolySheet\Laravel\Facades\HolySheet as HolySheetFacade;
 use HolySheet\Reader\ReadLimits;
@@ -51,6 +52,15 @@ it('refuses a bad config limit clearly', function () {
     rebindHolySheet();
 
     expect(fn () => app(HolySheet::class))->toThrow(ArchiveRefused::class, 'read_limits (maxRows must be a positive integer)');
+});
+
+it('applies the ODS config budget and lets a trusted call override it', function () {
+    config(['holy-sheet.limits.maxOdsElements' => 5]);
+    rebindHolySheet();
+    $path = __DIR__.'/../fixtures/read-options/resource-budget.ods';
+
+    expect(fn () => HolySheetFacade::read($path))->toThrow(ReadLimitExceeded::class, 'maxOdsElements');
+    expect(HolySheetFacade::read($path, ['limits' => ['maxOdsElements' => 6]])['sheets'][0]['cells']['A1']['value'])->toBe(7);
 });
 
 it('applies the config query limit to fromQuery()', function () {

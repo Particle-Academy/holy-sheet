@@ -57,8 +57,25 @@ final class WorkbookSchema
     private static function sheetToSchema(Sheet $sheet, bool $date1904 = false): array
     {
         $cells = [];
+        // A bounded, per-sheet pool of exact plain records. PHP arrays use
+        // copy-on-write, so editing one returned cell cannot edit another.
+        $plain = [];
         foreach ($sheet->cells as $address => $cell) {
-            $cellSchema = self::cellToSchema($cell, $date1904);
+            if ($cell->format === null && $cell->formula === null && $cell->comment === null && $cell->cachedValue === null) {
+                if ($cell->value === null) {
+                    continue;
+                }
+                // Serialization distinguishes strings, integers, floats (also
+                // negative zero) and booleans. Large values never enter the pool.
+                $key = is_string($cell->value) && strlen($cell->value) > 128 ? null : serialize($cell->value);
+                if ($key !== null && (isset($plain[$key]) || count($plain) < 1024)) {
+                    $cellSchema = $plain[$key] ??= ['value' => $cell->value];
+                } else {
+                    $cellSchema = ['value' => $cell->value];
+                }
+            } else {
+                $cellSchema = self::cellToSchema($cell, $date1904);
+            }
             // Drop wholly-empty cells.
             if ($cellSchema === null) continue;
             $cells[$address] = $cellSchema;

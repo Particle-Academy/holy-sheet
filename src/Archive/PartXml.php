@@ -107,10 +107,11 @@ final class PartXml
      *
      * @param  callable(int, string, string, \XMLReader|array<string,string>, array<string,true>=):mixed  $visit
      * @param  array<string,true>  $once
+     * @param  bool  $allowWarnings  the worksheet reader must accept non-fatal namespace warnings, as SimpleXML does
      *
      * @throws UnsupportedFormatException when the part carries a DOCTYPE
      */
-    public static function stream(string $xml, int $maxDepth, callable $visit, array $once = []): bool
+    public static function stream(string $xml, int $maxDepth, callable $visit, array $once = [], bool $allowWarnings = false): bool
     {
         if ($xml === '') {
             return false;
@@ -161,12 +162,141 @@ final class PartXml
                 $ok = $reader->read();
             }
 
-            return libxml_get_last_error() === false;
+            if (! $allowWarnings) {
+                return libxml_get_last_error() === false;
+            }
+            foreach (libxml_get_errors() as $error) {
+                if ($error->level >= LIBXML_ERR_ERROR) {
+                    return false;
+                }
+            }
+
+            return true;
         } finally {
             $reader->close();
             libxml_clear_errors();
             libxml_use_internal_errors($prev);
         }
+    }
+
+    /**
+     * A large worksheet without its full cell tree. Cells are delivered in
+     * batches of at most 64 KiB plus one cell; even a single very wide row is
+     * never materialised. The returned tree keeps the metadata read by the
+     * worksheet parser, including custom row heights and hidden rows.
+     *
+     * Validate first: a malformed part must remain empty, without charging the
+     * repeated strings of cells that happened to precede the error. The normal
+     * read-limit preflight still runs before this method.
+     *
+     * @param  callable(SimpleXMLElement):void  $cells
+     * @return SimpleXMLElement|false
+     */
+    public static function worksheet(string $xml, callable $cells): SimpleXMLElement|false
+    {
+        if (! self::stream($xml, 0, static fn () => null, allowWarnings: true)) {
+            return false;
+        }
+        $prev = libxml_use_internal_errors(true);
+        libxml_clear_errors();
+        $reader = new \XMLReader();
+        try {
+            if (! $reader->XML($xml, null, LIBXML_NONET)) {
+                return false;
+            }
+            $root = '';
+            $rootName = '';
+            $metadata = '';
+            $rows = '';
+            $batch = '';
+            $inData = false;
+            $inRow = false;
+            $seenData = false;
+            $keep = ['sheetPr' => true, 'sheetViews' => true, 'cols' => true, 'mergeCells' => true,
+                'pageSetup' => true, 'headerFooter' => true, 'dataValidations' => true];
+            $flush = static function () use (&$batch, &$root, &$rootName, $cells): void {
+                if ($batch === '') {
+                    return;
+                }
+                $part = self::simple($root.'<sheetData><row>'.$batch.'</row></sheetData></'.$rootName.'>');
+                if ($part !== false) {
+                    $cells($part);
+                }
+                $batch = '';
+            };
+            $ok = $reader->read();
+            while ($ok) {
+                if ($reader->nodeType === \XMLReader::ELEMENT) {
+                    $depth = $reader->depth;
+                    if ($depth === 0) {
+                        $rootName = $reader->name;
+                        $root = self::openingTag($reader);
+                    } elseif ($depth === 1) {
+                        $inData = false;
+                        $inRow = false;
+                        if ($reader->prefix === '' && $reader->localName === 'sheetData' && ! $seenData) {
+                            $seenData = true;
+                            $inData = ! $reader->isEmptyElement;
+                        } else {
+                            if ($reader->prefix === '' && isset($keep[$reader->localName])) {
+                                $metadata .= $reader->readOuterXml();
+                            }
+                            $ok = $reader->next();
+
+                            continue;
+                        }
+                    } elseif ($depth === 2 && $inData) {
+                        $inRow = $reader->prefix === '' && $reader->localName === 'row' && ! $reader->isEmptyElement;
+                        if ($reader->prefix === '' && $reader->localName === 'row'
+                            && ($reader->getAttribute('ht') !== null || $reader->getAttribute('hidden') !== null)) {
+                            $rows .= self::openingTag($reader).'</'.$reader->name.'>';
+                        }
+                        if (! $inRow) {
+                            $ok = $reader->next();
+
+                            continue;
+                        }
+                    } elseif ($depth === 3 && $inData && $inRow) {
+                        if ($reader->prefix === '' && $reader->localName === 'c') {
+                            $batch .= $reader->readOuterXml();
+                            if (strlen($batch) >= 65536) {
+                                $flush();
+                            }
+                        }
+                        $ok = $reader->next();
+
+                        continue;
+                    }
+                } elseif ($reader->nodeType === \XMLReader::END_ELEMENT) {
+                    if ($reader->depth === 1) {
+                        $inData = false;
+                        $inRow = false;
+                    } elseif ($reader->depth === 2) {
+                        $inRow = false;
+                    }
+                }
+                $ok = $reader->read();
+            }
+            $flush();
+
+            return $root === '' ? false : self::simple($root.'<sheetData>'.$rows.'</sheetData>'.$metadata.'</'.$rootName.'>');
+        } finally {
+            $reader->close();
+            libxml_clear_errors();
+            libxml_use_internal_errors($prev);
+        }
+    }
+
+    /** The current element's opening tag, with its namespace declarations. */
+    private static function openingTag(\XMLReader $reader): string
+    {
+        $tag = '<'.$reader->name;
+        while ($reader->moveToNextAttribute()) {
+            $tag .= ' '.$reader->name.'="'.htmlspecialchars($reader->value, ENT_QUOTES | ENT_XML1, 'UTF-8').'"';
+        }
+        $reader->moveToElement();
+
+        return $tag.'>';
     }
 
     /**

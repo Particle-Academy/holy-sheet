@@ -38,12 +38,22 @@ final class WorksheetParser
         // Counted while streaming, BEFORE the parse builds the tree: a limit
         // checked on the parsed part would come after libxml spent the memory.
         $limits?->worksheetPart($worksheetXml, $again);
-        $xml = PartXml::simple($worksheetXml);
+        $cells = [];
+        // Small parts keep the existing fast path. Large parts retain only a
+        // bounded cell batch and their metadata, never a whole row or sheet tree.
+        $large = strlen($worksheetXml) > 16 * 1024 * 1024;
+        $xml = $large ? PartXml::worksheet($worksheetXml, static function (SimpleXMLElement $batch) use (&$cells, $stylesIndex, $comments, $sharedStrings, $limits): void {
+            foreach (self::parseCells($batch, $stylesIndex, $comments, $sharedStrings, $limits) as $address => $cell) {
+                $cells[$address] = $cell;
+            }
+        }) : PartXml::simple($worksheetXml);
         if ($xml === false) {
             return new Sheet(name: $name);
         }
 
-        $cells = self::parseCells($xml, $stylesIndex, $comments, $sharedStrings, $limits);
+        if (! $large) {
+            $cells = self::parseCells($xml, $stylesIndex, $comments, $sharedStrings, $limits);
+        }
         $merges = self::parseMerges($xml);
         $columnWidths = self::parseColumnWidths($xml);
         [$frozenRows, $frozenCols] = self::parseFrozen($xml);

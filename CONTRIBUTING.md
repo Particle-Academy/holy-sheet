@@ -118,6 +118,13 @@ CDATA holds an HTML page. `prologDeclaresDoctype()` reads only the prolog, and t
 parsed document's own `doctype` is what decides. `DoctypeRefusalTest` and
 `PartXmlTest` hold the cases.
 
+**What would keep the parser busy is counted by `src/Archive/TagLimit.php`, before the parse.** It is the
+same class in last-word and dark-slide: only the namespace, the imports and `refuse()` are ours, so a fix there is
+copied here line for line, and the other way. The cases all of them share are in
+`attribute-limit-cases.json`, one file with one content in each repo. A part that is
+parsed again, for a second sheet or to tell a template from a document, is counted
+again: call `ReadLimits` `elements()` or `part()` once for each.
+
 **Read limits are counted BEFORE a part is parsed, never after.**
 `ReadLimits::worksheetPart()` and `sharedStringsPart()` stream the part through
 `PartXml::stream()` (XMLReader, no tree) and run before `PartXml::simple()`.

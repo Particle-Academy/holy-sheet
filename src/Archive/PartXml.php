@@ -204,7 +204,7 @@ final class PartXml
             }
             $i = $lt;
             if (substr_compare($src, '<!--', $i, 4) === 0) {
-                $end = strpos($src, '-->', $i);
+                $end = strpos($src, '-->', $i + 4); // `<!-->` only begins one
                 $i = $end === false ? $n : $end + 3;
 
                 continue;
@@ -261,45 +261,33 @@ final class PartXml
 
     /**
      * Refuse a part that would parse into too much, BEFORE libxml sees it:
-     * `$over('maxElements', $count)` and `$over('maxAttributes', $count)` are
-     * called when a count passes its limit, and throw. Every ordinary part is
-     * settled by counting `<`, which no element goes without; only a part with
-     * more of them than elements allowed is looked at tag by tag.
+     * `$over($count)` is called when its elements pass the limit, and throws.
+     * Every ordinary part is settled by counting `<`, which no element goes
+     * without; only a part with more of them than elements allowed is looked at
+     * tag by tag. What keeps libxml busy, attributes and namespaces, is for
+     * {@see TagLimit}.
      *
      * A part in an encoding whose markup is not ASCII is counted in UTF-8 as
      * well as it stands, since libxml would decode it.
      *
-     * @param  callable(string, int):void  $over
+     * @param  callable(int):void  $over
      */
-    public static function count(string $xml, int $maxElements, int $maxAttributes, callable $over): void
+    public static function count(string $xml, int $maxElements, callable $over): void
     {
         $src = self::asciiCompatible($xml);
-        // An attribute takes five characters at least, and a `<` inside one is
-        // no XML, so an element with too many is a long run without a `<`.
-        $long = 5 * min($maxAttributes, 13000);
         foreach (array_filter([$src, self::otherEncoding($src)], is_string(...)) as $text) {
-            $many = substr_count($text, '<') - substr_count($text, '</') > $maxElements;
-            if (preg_match('/<[^!?\/<][^<]{'.$long.'}/', $text) === 0) {
-                if (! $many) {
-                    continue;
-                }
-                // Without a comment or CDATA to hold a `<`, that count is of elements.
-                if (! str_contains($text, '<!') && substr_count($text, '<') - substr_count($text, '</') - substr_count($text, '<?') > $maxElements) {
-                    $over('maxElements', $maxElements + 1);
-                }
+            $starts = substr_count($text, '<') - substr_count($text, '</');
+            if ($starts <= $maxElements) {
+                continue;
+            }
+            // Without a comment or CDATA to hold a `<`, that count is of elements.
+            if (! str_contains($text, '<!') && $starts - substr_count($text, '<?') > $maxElements) {
+                $over($maxElements + 1);
             }
             $elements = 0;
-            self::walkTags($text, true, function (int $depth, int $start, int $end) use ($text, $long, $maxElements, $maxAttributes, $over, &$elements): void {
+            self::walkTags($text, true, function () use ($maxElements, $over, &$elements): void {
                 if (++$elements > $maxElements) {
-                    $over('maxElements', $elements);
-                }
-                if ($end - $start < $long) {
-                    return;
-                }
-                $from = $start + strcspn($text, " \t\r\n", $start, $end - $start);
-                $attributes = preg_match_all(self::ATTRIBUTE, substr($text, $from, $end - $from));
-                if ($attributes === false || $attributes > $maxAttributes) {
-                    $over('maxAttributes', $attributes === false ? $maxAttributes + 1 : $attributes);
+                    $over($elements);
                 }
             });
         }
@@ -444,7 +432,8 @@ final class PartXml
             if ($close === null) {
                 return strcasecmp(substr($xml, $at, 9), '<!DOCTYPE') === 0;
             }
-            $end = strpos($xml, $close, $at);
+            // `<!-->` only begins a comment, so its end is looked for after its start.
+            $end = strpos($xml, $close, $close === '-->' ? $at + 4 : $at);
             if ($end === false) {
                 return false;
             }

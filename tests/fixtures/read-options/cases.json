@@ -149,20 +149,52 @@
     {"name": "in time that grows with the file: one long number format in many cell formats", "file": "slow-number-format.xlsx", "options": {}, "sheets": ["F"], "seconds": 5, "cells": [1]},
     {"name": "in time that grows with the file: many column styles over many cells", "file": "slow-column-styles.ods", "options": {}, "sheets": ["T"], "seconds": 5, "cells": [245760]},
     {"name": "in time that grows with the file: a long chain of parent styles", "file": "slow-style-chain.ods", "options": {}, "sheets": ["T"], "seconds": 5, "cells": [4500]},
-    {"name": "in time that grows with the file: number styles whose maps branch", "file": "slow-style-maps.ods", "options": {}, "sheets": ["T"], "seconds": 5, "cells": [1]}
+    {"name": "in time that grows with the file: number styles whose maps branch", "file": "slow-style-maps.ods", "options": {}, "sheets": ["T"], "seconds": 5, "cells": [1]},
+    {"name": "maxNamespaceLookups counts the namespaces in scope of every part", "file": "every-part.xlsx", "options": {"limits": {"maxNamespaceLookups": 629}},
+      "refused": {"reason": "read_limit", "limit": "maxNamespaceLookups", "max": 629, "actual": 630, "message": "Spreadsheet refused: the workbook takes at least 630 namespace lookups, over the limit of 629 namespace lookups (maxNamespaceLookups) by at least 1."}},
+    {"name": "maxNamespaceLookups at the count reads the namespaces in scope of every part", "file": "every-part.xlsx", "options": {"limits": {"maxNamespaceLookups": 630}}, "sheets": ["S"], "cells": [61]},
+    {"name": "maxNamespaceLookups counts them again for a part two sheets name", "file": "every-part-twice.xlsx", "options": {"limits": {"maxNamespaceLookups": 1259}},
+      "refused": {"reason": "read_limit", "limit": "maxNamespaceLookups", "max": 1259, "actual": 1260, "message": "Spreadsheet refused: the workbook takes at least 1,260 namespace lookups, over the limit of 1,259 namespace lookups (maxNamespaceLookups) by at least 1."}},
+    {"name": "maxNamespaceLookups at the count reads them again for a part two sheets name", "file": "every-part-twice.xlsx", "options": {"limits": {"maxNamespaceLookups": 1260}}, "sheets": ["S", "Again"], "cells": [61, 61]},
+    {"name": "maxNamespaceLookups counts them again for a template, which is parsed to tell what it is", "file": "every-part.ots", "options": {"limits": {"maxNamespaceLookups": 2719}},
+      "refused": {"reason": "read_limit", "limit": "maxNamespaceLookups", "max": 2719, "actual": 2720, "message": "Spreadsheet refused: the workbook takes at least 2,720 namespace lookups, over the limit of 2,719 namespace lookups (maxNamespaceLookups) by at least 1."}},
+    {"name": "maxNamespaceLookups at the count reads them again for a template, which is parsed to tell what it is", "file": "every-part.ots", "options": {"limits": {"maxNamespaceLookups": 2720}}, "sheets": ["T"], "cells": [30]}
   ],
   "defaultLimits": {"maxRows": 1048576, "maxColumns": 16384, "maxCells": 5368709, "maxSharedStrings": 20000000, "maxDataValidations": 100000,
     "maxRepeatedCells": 250000, "maxRepeatedTextBytes": 268435456, "maxMergedRegions": 100000, "maxColumnDefinitions": 16384,
-    "maxSheets": 10000, "maxElements": 8388608, "maxAttributes": 256},
+    "maxSheets": 10000, "maxElements": 8388608, "maxAttributes": 256, "maxNamespaceLookups": 268435456},
   "derivedLimits": [
-    {"limits": {}, "then": {"maxCells": 5368709, "maxRepeatedTextBytes": 268435456, "maxElements": 8388608, "maxColumnDefinitions": 16384}},
-    {"limits": {"maxPartBytes": 134217728, "maxExpandedBytes": 536870912}, "then": {"maxCells": 10737418, "maxRepeatedTextBytes": 536870912, "maxElements": 16777216, "maxColumnDefinitions": 16384}},
-    {"limits": {"maxExpandedBytes": 4294967296}, "then": {"maxCells": 20000000, "maxRepeatedTextBytes": 4294967296, "maxElements": 8388608, "maxColumnDefinitions": 16384}},
-    {"limits": {"maxPartBytes": 1024, "maxExpandedBytes": 1024}, "then": {"maxCells": 5368709, "maxRepeatedTextBytes": 268435456, "maxElements": 8388608, "maxColumnDefinitions": 16384}},
-    {"limits": {"maxColumns": 20000}, "then": {"maxCells": 5368709, "maxRepeatedTextBytes": 268435456, "maxElements": 8388608, "maxColumnDefinitions": 20000}},
-    {"limits": {"maxExpandedBytes": 4294967296, "maxCells": 7, "maxRepeatedTextBytes": 8, "maxElements": 9, "maxColumnDefinitions": 10}, "then": {"maxCells": 7, "maxRepeatedTextBytes": 8, "maxElements": 9, "maxColumnDefinitions": 10}}
+    {"limits": {}, "then": {"maxCells": 5368709, "maxRepeatedTextBytes": 268435456, "maxElements": 8388608, "maxColumnDefinitions": 16384, "maxNamespaceLookups": 268435456}},
+    {"limits": {"maxPartBytes": 134217728, "maxExpandedBytes": 536870912}, "then": {"maxCells": 10737418, "maxRepeatedTextBytes": 536870912, "maxElements": 16777216, "maxColumnDefinitions": 16384, "maxNamespaceLookups": 536870912}},
+    {"limits": {"maxExpandedBytes": 4294967296}, "then": {"maxCells": 20000000, "maxRepeatedTextBytes": 4294967296, "maxElements": 8388608, "maxColumnDefinitions": 16384, "maxNamespaceLookups": 4294967296}},
+    {"limits": {"maxPartBytes": 1024, "maxExpandedBytes": 1024}, "then": {"maxCells": 5368709, "maxRepeatedTextBytes": 268435456, "maxElements": 8388608, "maxColumnDefinitions": 16384, "maxNamespaceLookups": 268435456}},
+    {"limits": {"maxColumns": 20000}, "then": {"maxCells": 5368709, "maxRepeatedTextBytes": 268435456, "maxElements": 8388608, "maxColumnDefinitions": 20000, "maxNamespaceLookups": 268435456}},
+    {"limits": {"maxExpandedBytes": 4294967296, "maxCells": 7, "maxRepeatedTextBytes": 8, "maxElements": 9, "maxColumnDefinitions": 10}, "then": {"maxCells": 7, "maxRepeatedTextBytes": 8, "maxElements": 9, "maxColumnDefinitions": 10, "maxNamespaceLookups": 4294967296}},
+    {"limits": {"maxPartBytes": 134217728}, "then": {"maxNamespaceLookups": 536870912}},
+    {"limits": {"maxPartBytes": 134217728, "maxNamespaceLookups": 11}, "then": {"maxNamespaceLookups": 11}}
   ],
   "defaultArchiveLimits": {"maxArchiveBytes": 67108864, "maxEntries": 16384, "maxPartBytes": 67108864, "maxExpandedBytes": 268435456, "maxCompressionRatio": 1000},
+  "tagLimits": {
+    "about": "What the parser under the PHP package spends its time on. `parts`: the parts of a file a read parses. `converted`: the parts a conversion parses. `hidden`: a worksheet part, each of its pieces as often as said (# is the number of the repetition), with an element of 300 attributes the parser finds, and the limit it is past or `encoding`. `attribute-limit-cases.json` has the counts themselves.",
+    "parts": {
+      "every-part.xlsx": ["[Content_Types].xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/sharedStrings.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/_rels/sheet1.xml.rels", "xl/comments1.xml", "xl/drawings/drawing1.xml", "xl/drawings/_rels/drawing1.xml.rels", "xl/charts/chart1.xml", "docProps/core.xml"],
+      "every-part.ots": ["content.xml", "styles.xml", "meta.xml", "settings.xml", "META-INF/manifest.xml"]
+    },
+    "converted": [["every-part.xlsx", "[Content_Types].xml"], ["every-part.ods", "META-INF/manifest.xml"], ["every-part.ots", "content.xml"], ["every-part.ots", "META-INF/manifest.xml"]],
+    "hidden": [
+      {"name": "nothing around it", "refused": "maxAttributes", "pieces": [["<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "a comment that begins <!-->", "refused": "maxAttributes", "pieces": [["<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/><!--><b c='-->", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "a comment that begins <!--> before what looks like a CDATA section", "refused": "maxAttributes", "pieces": [["<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/><!--> <![CDATA[ -->", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "a stray declaration", "refused": "maxAttributes", "pieces": [["<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/><!x>", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "a quote in a tag that is none", "refused": "maxAttributes", "pieces": [["<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>< '", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "a comment longer than 10 million characters", "refused": "maxAttributes", "pieces": [["<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/><!--", 1], [" #", 1500000], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["-->", 1], ["</worksheet>", 1]]},
+      {"name": "a declared encoding that changes", "refused": "encoding", "pieces": [["<?xml version=\"1.0\" encoding=\"UTF-8\" encoding=\"UTF-7\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "an encoding named before the declared one", "refused": "encoding", "pieces": [["<?xml version=\"1.0\" standalone=' encoding=\"UTF-8\"' encoding=\"UTF-7\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "a declaration padded past its usual length", "refused": "encoding", "pieces": [["<?xml version=\"1.0\"", 1], [" ", 400], ["encoding=\"UTF-7\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "an encoding no spreadsheet has", "refused": "encoding", "pieces": [["<?xml version=\"1.0\" encoding=\"UTF-7\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]},
+      {"name": "a UTF-16 part that declares another encoding", "refused": "encoding", "encoding": "utf-16le", "pieces": [["<?xml version=\"1.0\" encoding=\"UTF-7\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/>", 1], ["<x", 1], [" a#=\"1\"", 300], ["/>", 1], ["</worksheet>", 1]]}
+    ]
+  },
   "rows": [
     {"name": "a merged region hides what is under it, whatever else starts there", "sheet": {"name": "S", "cells": {"A1": {"value": 1}, "B2": {"value": 2}, "D4": {"value": 3}, "E5": {"value": 4}}, "mergedRegions": [{"start": "A1", "end": "C3"}, {"start": "A1", "end": "C3"}, {"start": "B2", "end": "D4"}]}, "options": {}, "rows": [[1], [], [], [], [null, null, null, null, 4]]},
     {"name": "rows no sheet has count toward maxCells", "sheet": {"name": "S", "cells": {"A1048577": {"value": 1}}}, "options": {"maxCells": 1048576}, "refused": {"reason": "read_limit", "limit": "maxCells", "max": 1048576, "actual": 1048577, "message": "Spreadsheet refused: the rows view would hold 1,048,577 cells, over the limit of 1,048,576 cells (maxCells) by 1."}},

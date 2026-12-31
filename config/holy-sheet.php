@@ -68,7 +68,7 @@ return [
     | Read (what the bytes become): rows and columns per sheet, cells in the
     | workbook, entries in the shared-strings table, and what a small file can
     | repeat: cells, text, merged regions, column definitions, sheets, XML
-    | elements and attributes. maxRows and maxColumns default to Excel's own
+    | elements, attributes and namespaces. maxRows and maxColumns default to Excel's own
     | sheet limits. The README says what each one counts.
     |
     */
@@ -93,6 +93,7 @@ return [
         // 'maxRepeatedTextBytes' => 268435456, // or maxExpandedBytes
         // 'maxColumnDefinitions' => 16384,     // or maxColumns
         // 'maxElements' => 8388608,            // or 1 for 8 bytes of maxPartBytes
+        // 'maxNamespaceLookups' => 268435456,  // or 4 for a byte of maxPartBytes, or maxExpandedBytes
     ],
 
     /*

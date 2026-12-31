@@ -20,8 +20,8 @@ it('ships the read limits in the package config at their defaults, with no env()
     $config = require __DIR__.'/../../config/holy-sheet.php';
     $source = (string) file_get_contents(__DIR__.'/../../config/holy-sheet.php');
 
-    // These four follow another limit while nobody sets them, so the config only names them.
-    $follow = ['maxCells', 'maxRepeatedTextBytes', 'maxColumnDefinitions', 'maxElements'];
+    // These five follow another limit while nobody sets them, so the config only names them.
+    $follow = ['maxCells', 'maxRepeatedTextBytes', 'maxColumnDefinitions', 'maxElements', 'maxNamespaceLookups'];
     foreach ($follow as $limit) {
         expect($source)->toContain("// '{$limit}' => ".ReadLimits::DEFAULTS[$limit].',');
     }

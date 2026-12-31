@@ -277,4 +277,55 @@ for ($i = 0; $i < 6; $i++) {
 }
 zipParts($dir.'/slow-style-maps.ods', odsParts(odsTable('<table:table-row><table:table-cell table:style-name="s" office:value-type="float" office:value="1"/></table:table-row>'), $maps), true);
 
+// --- What keeps a parser busy ------------------------------------------------
+
+// A workbook with every part the readers of all three ports parse, and an
+// OpenDocument one. A test puts something else in one part at a time.
+$rels = static function (array $targets): string {
+    $out = XML_HEAD.'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+    foreach ($targets as $id => [$type, $target]) {
+        $out .= '<Relationship Id="'.$id.'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'.$type.'" Target="'.$target.'"/>';
+    }
+
+    return $out.'</Relationships>';
+};
+$many = '';
+for ($i = 2; $i <= 60; $i++) {
+    $many .= '<row r="'.$i.'"><c r="A'.$i.'"><v>'.$i.'</v></c></row>';
+}
+$every = xlsx([['name' => 'S', 'xml' => '']], '<sst xmlns="'.MAIN.'" count="1" uniqueCount="1"><si><t>x</t></si></sst>');
+$every['xl/_rels/workbook.xml.rels'] = $rels(['rId1' => ['worksheet', 'worksheets/sheet1.xml'], 'rIdS' => ['sharedStrings', 'sharedStrings.xml'], 'rIdT' => ['styles', 'styles.xml']]);
+$every['xl/styles.xml'] = XML_HEAD.'<styleSheet xmlns="'.MAIN.'"><fonts count="2"><font><sz val="11"/></font><font><sz val="11"/><b/></font></fonts>'
+    .'<cellXfs count="2"><xf numFmtId="0" fontId="0"/><xf numFmtId="0" fontId="1" applyFont="1"/></cellXfs></styleSheet>';
+$every['xl/worksheets/sheet1.xml'] = XML_HEAD.'<worksheet xmlns="'.MAIN.'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    .'<sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" s="1"><v>1</v></c></row>'.$many.'</sheetData><drawing r:id="rId2"/></worksheet>';
+$every['xl/worksheets/_rels/sheet1.xml.rels'] = $rels(['rId1' => ['comments', '../comments1.xml'], 'rId2' => ['drawing', '../drawings/drawing1.xml']]);
+$every['xl/comments1.xml'] = XML_HEAD.'<comments xmlns="'.MAIN.'"><authors><author>Ann</author></authors><commentList><comment ref="A1" authorId="0"><text><r><t>note</t></r></text></comment></commentList></comments>';
+$every['xl/drawings/drawing1.xml'] = XML_HEAD.'<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor>'
+    .'<xdr:from><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>11</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>17</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'
+    .'<xdr:graphicFrame macro=""><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">'
+    .'<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1"/>'
+    .'</a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>';
+$every['xl/drawings/_rels/drawing1.xml.rels'] = $rels(['rId1' => ['chart', '../charts/chart1.xml']]);
+$every['xl/charts/chart1.xml'] = XML_HEAD.'<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/>'
+    ."<c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:v>s</c:v></c:tx><c:val><c:numRef><c:f>'S'!\$B\$1:\$B\$2</c:f></c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>";
+$every['docProps/core.xml'] = XML_HEAD.'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Ann</dc:creator></cp:coreProperties>';
+zipParts($dir.'/every-part.xlsx', $every);
+
+// Two sheets that name the one part, which is parsed for each.
+$twice = $every;
+$twice['xl/workbook.xml'] = str_replace('</sheets>', '<sheet name="Again" sheetId="2" r:id="rId1"/></sheets>', $twice['xl/workbook.xml']);
+zipParts($dir.'/every-part-twice.xlsx', $twice);
+
+$office = 'urn:oasis:names:tc:opendocument:xmlns:';
+foreach (['ods' => '', 'ots' => '-template'] as $extension => $kind) {
+    $every = odsParts(odsTable('<table:table-row>'.str_repeat($number, 30).'</table:table-row>'));
+    $every['mimetype'] .= $kind;
+    $every['styles.xml'] = XML_HEAD.'<office:document-styles xmlns:office="'.$office.'office:1.0" office:version="1.3"><office:styles/></office:document-styles>';
+    $every['meta.xml'] = XML_HEAD.'<office:document-meta xmlns:office="'.$office.'office:1.0" xmlns:dc="http://purl.org/dc/elements/1.1/" office:version="1.3"><office:meta><dc:creator>Ann</dc:creator></office:meta></office:document-meta>';
+    $every['settings.xml'] = XML_HEAD.'<office:document-settings xmlns:office="'.$office.'office:1.0" office:version="1.3"><office:settings/></office:document-settings>';
+    $every['META-INF/manifest.xml'] = XML_HEAD.'<manifest:manifest xmlns:manifest="'.$office.'manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:media-type="'.$every['mimetype'].'"/></manifest:manifest>';
+    zipParts($dir.'/every-part.'.$extension, $every, true);
+}
+
 echo "wrote the read-option fixtures to {$dir}\n";

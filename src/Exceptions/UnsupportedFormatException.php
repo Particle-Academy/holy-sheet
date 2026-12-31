@@ -55,6 +55,19 @@ final class UnsupportedFormatException extends RuntimeException
         );
     }
 
+    /**
+     * A part is in an encoding no spreadsheet program writes, so what it holds
+     * cannot be counted before it is parsed. UTF-8, UTF-16 and the usual
+     * one-byte and East Asian encodings are read.
+     */
+    public static function unreadableEncoding(string $path = '(bytes)'): self
+    {
+        return new self(
+            "[holy-sheet] cannot read {$path}: one of its XML parts is in an encoding that spreadsheet files do not use",
+            $path,
+        );
+    }
+
     public static function unknownPackage(string $path, ?string $mimetype): self
     {
         $what = $mimetype !== null && $mimetype !== ''

@@ -187,6 +187,7 @@ A read is bounded by what the file expands into, not only by its bytes:
 | `maxSheets` | 10,000 | the sheets the read is asked for |
 | `maxElements` | 8,388,608, or 1 for 8 bytes of `maxPartBytes` if that is more | per part: XML elements, used or not |
 | `maxAttributes` | 256 | per XML element, namespace declarations included |
+| `maxNamespaceLookups` | 268,435,456, or 4 for each byte of `maxPartBytes`, or 1 for each byte of `maxExpandedBytes`, whichever is most | the whole file: for each XML element and attribute, the namespace declarations in scope there. An ordinary file needs up to about 2 for each byte of its XML |
 
 Each is checked before the thing it counts is built. Override any of them with
 positive integers; an unknown key or any other value is refused as
@@ -228,7 +229,7 @@ real cost of a read is memory.
 | `maxCells` | 5,368,709, more when you raise `maxExpandedBytes` | the workbook |
 | `maxSharedStrings` | 20,000,000 | the shared-strings table |
 | `maxDataValidations` | 100,000 | the workbook, every range a rule covers |
-| `maxRepeatedCells`, `maxRepeatedTextBytes`, `maxMergedRegions`, `maxColumnDefinitions`, `maxSheets`, `maxElements`, `maxAttributes` | in the table above | what a small file can multiply |
+| `maxRepeatedCells`, `maxRepeatedTextBytes`, `maxMergedRegions`, `maxColumnDefinitions`, `maxSheets`, `maxElements`, `maxAttributes`, `maxNamespaceLookups` | in the table above | what a small file can multiply |
 
 ```php
 // One read:

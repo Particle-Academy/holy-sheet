@@ -98,9 +98,13 @@ final class OfficeTemplate
         $limits ??= ReadLimits::from();
         $types = $zip->read('[Content_Types].xml');
         if ($types !== null) {
-            self::count($types, $limits);
             // Reading this as merely unparsable would make the package a plain
             // document, and every declaration in it would go unchecked.
+            try {
+                $limits->elements($types);
+            } catch (UnsupportedFormatException $e) {
+                throw PartXml::prologDeclaresDoctype($types) ? UnsupportedFormatException::refusedDeclaration($path) : $e;
+            }
             if (PartXml::declaresDoctype($types)) {
                 throw UnsupportedFormatException::refusedDeclaration($path);
             }
@@ -128,7 +132,9 @@ final class OfficeTemplate
             throw new OfficeTemplateRefused('bad_target');
         }
         $zip = SourceArchive::open($bytes);
-        $kind = self::kind($zip);
+        // One count for all that is parsed below, a part once for each time.
+        $limits = ReadLimits::from();
+        $kind = self::kind($zip, limits: $limits);
         $to ??= $kind === self::TEMPLATE ? self::DOCUMENT : self::TEMPLATE;
         if ($to === $kind) {
             throw new OfficeTemplateRefused('already_'.$kind);
@@ -137,6 +143,7 @@ final class OfficeTemplate
 
         $types = $zip->read('[Content_Types].xml');
         if ($types !== null) {
+            $limits->elements($types);
             $declared = self::declarations($types);
             if ($declared === null) {
                 throw new OfficeTemplateRefused('not_convertible');
@@ -163,6 +170,7 @@ final class OfficeTemplate
             $replacements = ['mimetype' => $target];
             $manifest = $zip->read('META-INF/manifest.xml');
             if ($manifest !== null) {
+                $limits->elements($manifest);
                 $rewritten = self::rewriteManifestRoot($manifest, $from, $target);
                 if ($rewritten !== null) {
                     $replacements['META-INF/manifest.xml'] = $rewritten;
@@ -173,7 +181,7 @@ final class OfficeTemplate
         }
 
         $out = self::rebuild($zip, $replacements);
-        if (self::kind(SourceArchive::open($out)) !== $to) {
+        if (self::kind(SourceArchive::open($out), limits: $limits) !== $to) {
             throw new LogicException('Template conversion did not produce the requested kind.');
         }
 
@@ -215,19 +223,6 @@ final class OfficeTemplate
         return $kind;
     }
 
-    /** Refuse a part with more elements than the read limits allow, before it is parsed. A part with a DOCTYPE is refused by whatever reads it. */
-    private static function count(?string $xml, ReadLimits $limits): void
-    {
-        if ($xml === null) {
-            return;
-        }
-        try {
-            $limits->elements($xml);
-        } catch (UnsupportedFormatException) {
-            // The parse says so in its own words.
-        }
-    }
-
     private static function odfKind(SourceArchive $zip, string $mimetype, ReadLimits $limits): string
     {
         $own = self::FAMILIES[self::FAMILY];
@@ -237,6 +232,9 @@ final class OfficeTemplate
             }
 
             return self::DOCUMENT;
+        }
+        foreach (['content.xml', 'META-INF/manifest.xml'] as $part) {
+            $limits->elements($zip->read($part) ?? '');
         }
         $content = self::dom($zip->read('content.xml'));
         $body = $content !== null ? self::firstByLocalName($content, 'body') : null;

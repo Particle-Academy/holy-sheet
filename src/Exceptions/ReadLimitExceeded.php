@@ -32,6 +32,7 @@ final class ReadLimitExceeded extends ArchiveRefused
         'maxSheets' => ['the workbook has', 'sheet', 'sheets', ''],
         'maxElements' => ['one part has at least', 'XML element', 'XML elements', 'at least '],
         'maxAttributes' => ['one XML element has', 'attribute', 'attributes', ''],
+        'maxNamespaceLookups' => ['the workbook takes at least', 'namespace lookup', 'namespace lookups', 'at least '],
     ];
 
     public function __construct(

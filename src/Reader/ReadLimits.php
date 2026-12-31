@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace HolySheet\Reader;
 
 use HolySheet\Archive\SourceArchive;
+use HolySheet\Archive\TagLimit;
 use HolySheet\Exceptions\ArchiveRefused;
 use HolySheet\Exceptions\ReadLimitExceeded;
 use HolySheet\Archive\PartXml;
@@ -35,6 +36,9 @@ use HolySheet\Workbook\CellAddress;
  * - `maxElements`: per part, its XML elements, used or not: each becomes a node.
  * - `maxAttributes`: per XML element. libxml compares each attribute with all
  *   before it, so 100,000 of them on one element ran for minutes.
+ * - `maxNamespaceLookups`: the whole file, the namespace declarations in scope
+ *   added up over its XML elements and attributes (TagLimit). libxml looks
+ *   through them for each name, at some 6 ns each. A part read again counts again.
  *
  * Every check runs before the thing it bounds is built: a part's elements are
  * counted before it is parsed, a worksheet from its text before one Cell
@@ -44,7 +48,7 @@ use HolySheet\Workbook\CellAddress;
  *
  * Why these defaults: a cell takes some 500 to 700 bytes once read, in every
  * port, so `maxCells` keeps the cells of a read under 4 GB, and
- * `maxRepeatedCells` those a tiny file can ask for under some 200 MB. Four defaults
+ * `maxRepeatedCells` those a tiny file can ask for under some 200 MB. Five defaults
  * are at least a share of an archive limit, see from(), so an app that raised the
  * byte limits for a big workbook has raised these.
  *
@@ -73,6 +77,7 @@ final class ReadLimits
         'maxSheets' => 10000,
         'maxElements' => 8388608,
         'maxAttributes' => 256,
+        'maxNamespaceLookups' => 268435456,
     ];
 
     /** The most `maxCells` grows to by itself. An app can still set more. */
@@ -100,7 +105,9 @@ final class ReadLimits
 
     private int $reusedBytes = 0;
 
-    /** @var array<string,true> the parts read so far, by name */
+    private int $namespaceLookups = 0;
+
+    /** @var array<string,int> the namespace lookups of each part read so far, by name */
     private array $partsRead = [];
 
     /** @var array<string,int> column letters => index, bounded so a hostile part cannot grow it */
@@ -118,11 +125,12 @@ final class ReadLimits
      * a bad archive limit is `ArchiveRefused('archive_limits')`. The message
      * names the setting. Every key is checked before anything is opened.
      *
-     * A limit that is not given has its default, and four defaults are at least
+     * A limit that is not given has its default, and five defaults are at least
      * a share of an archive limit: `maxCells` one for 50 bytes of
      * `maxExpandedBytes` (to 20,000,000), `maxRepeatedTextBytes` all of it,
-     * `maxElements` one for 8 bytes of `maxPartBytes`. No ordinary file is that
-     * dense, so these stop a crafted one without asking an app that raised the
+     * `maxElements` one for 8 bytes of `maxPartBytes`, `maxNamespaceLookups` 4
+     * for each byte of `maxPartBytes` or 1 for each of `maxExpandedBytes`,
+     * whichever is more. No ordinary file is that dense, so these stop a crafted one without asking an app that raised the
      * byte limits for more. `maxColumnDefinitions` is at least `maxColumns`.
      *
      * @param  array<mixed>  $limits
@@ -148,6 +156,7 @@ final class ReadLimits
             'maxRepeatedTextBytes' => $bytes['maxExpandedBytes'],
             'maxElements' => intdiv($bytes['maxPartBytes'], 8),
             'maxColumnDefinitions' => $read['maxColumns'] ?? 0,
+            'maxNamespaceLookups' => max(4 * $bytes['maxPartBytes'], $bytes['maxExpandedBytes']),
         ];
         $resolved = $read + self::DEFAULTS;
         foreach ($least as $key => $value) {
@@ -214,7 +223,8 @@ final class ReadLimits
      * more attributes on one element, than the limits allow: every element of a
      * part becomes a node, used or not. A part read a second time (many sheets
      * may name one part) costs its bytes again, and those count against
-     * `maxExpandedBytes` as the first reading's did. True when it was read before.
+     * `maxExpandedBytes` as the first reading's did, and its namespace lookups
+     * count again. True when it was read before.
      */
     public function part(string $name, string $xml): bool
     {
@@ -223,24 +233,31 @@ final class ReadLimits
             if ($this->reusedBytes > $this->archive['maxExpandedBytes']) {
                 throw ArchiveRefused::overLimit('maxExpandedBytes', $this->archive['maxExpandedBytes'], $this->reusedBytes);
             }
+            $this->namespaceLookups += $this->partsRead[$name];
+            self::check('maxNamespaceLookups', $this->limits['maxNamespaceLookups'], $this->namespaceLookups);
 
             return true;
         }
-        $this->partsRead[$name] = true;
+        $before = $this->namespaceLookups;
         $this->elements($xml);
+        $this->partsRead[$name] = $this->namespaceLookups - $before;
 
         return false;
     }
 
-    /** The elements of one part and the attributes of each, against the limits, before it is parsed. */
+    /**
+     * The elements of one part, the attributes of each and the namespace lookups
+     * of the file with it, against the limits, before it is parsed.
+     */
     public function elements(string $xml): void
     {
-        PartXml::count(
+        $this->namespaceLookups = TagLimit::check(
             $xml,
-            $this->limits['maxElements'],
             $this->limits['maxAttributes'],
-            fn (string $limit, int $count) => self::check($limit, $this->limits[$limit], $count),
+            $this->limits['maxNamespaceLookups'],
+            $this->namespaceLookups,
         );
+        PartXml::count($xml, $this->limits['maxElements'], fn (int $count) => self::check('maxElements', $this->limits['maxElements'], $count));
     }
 
     /** One sheet's extent and cell count, in the order the checks are made: rows, columns, cells. */

@@ -4,8 +4,19 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-30
+
+### Fixed
+
+- A comment that begins `<!-->` ends at the next `-->`, as XML says. Nothing to do.
+
 ### Security
 
+- **BREAKING (in a minor): a file with an XML part in an encoding that spreadsheet
+  files do not use is an `UnsupportedFormatException`.** Before, such a part was read or
+  taken as missing, depending on the encoding. UTF-8, UTF-16, ISO-8859, Windows-125x,
+  KOI8 and the usual Chinese, Japanese and Korean encodings are read as before.
+  **What to do:** nothing; spreadsheet programs write UTF-8.
 - **A small crafted `.xlsx` or `.ods` can no longer keep a read busy.** The limit
   on the attributes of one XML element (`maxAttributes`, 256) could be avoided, and
   the namespace declarations of a file had no limit. The first now holds whatever
@@ -16,15 +27,6 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
   read or a template conversion parses, and are checked before it does. **What to
   do:** upgrade; there is nothing to set. If a file you trust is refused, raise the
   limit the refusal names, for that read.
-- **BREAKING (in a minor): a file with an XML part in an encoding that spreadsheet
-  files do not use is an `UnsupportedFormatException`.** Before, such a part was read or
-  taken as missing, depending on the encoding. UTF-8, UTF-16, ISO-8859, Windows-125x,
-  KOI8 and the usual Chinese, Japanese and Korean encodings are read as before.
-  **What to do:** nothing; spreadsheet programs write UTF-8.
-
-### Fixed
-
-- A comment that begins `<!-->` ends at the next `-->`, as XML says. Nothing to do.
 
 ## [2.17.0] - 2026-12-30
 

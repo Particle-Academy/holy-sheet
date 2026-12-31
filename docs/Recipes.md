@@ -337,8 +337,8 @@ $schema = Agent::fromArray([
 Or directly from CSV (string OR file path):
 
 ```php
-$schema = Agent::fromCsv('/tmp/customers.csv');
-$schema = Agent::fromCsv("name,age\nAlice,30\nBob,42");
+$schema = Agent::fromCsv('/tmp/customers.csv', ['source' => 'path']);
+$schema = Agent::fromCsv("name,age\nAlice,30\nBob,42", ['source' => 'bytes']);
 Agent::write($schema, '/tmp/customers.xlsx');
 ```
 

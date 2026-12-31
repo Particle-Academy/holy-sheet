@@ -290,8 +290,8 @@ Helpers that produce the schema shape from common inputs:
 $schema = Agent::fromArray($rows, ['Region', 'Revenue']);
 
 // From CSV string or path
-$schema = Agent::fromCsv('/tmp/users.csv');
-$schema = Agent::fromCsv("name,age\nAlice,30\nBob,42");
+$schema = Agent::fromCsv('/tmp/users.csv', ['source' => 'path']);
+$schema = Agent::fromCsv("name,age\nAlice,30\nBob,42", ['source' => 'bytes']);
 
 // From an Eloquent / Query / Collection — Laravel facade only
 $schema = HolySheet::fromQuery(User::query()->where('subscribed', true));

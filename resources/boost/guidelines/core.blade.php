@@ -97,9 +97,9 @@ $schema = Agent::describe('/path/to/q1-report.xlsx');
 <code-snippet name="Holy Sheet — fromCsv" lang="php">
 use HolySheet\Agent;
 
-$schema = Agent::fromCsv("Region,Revenue\nNA,12000\nEU,18500\nAPAC,9400");
+$schema = Agent::fromCsv("Region,Revenue\nNA,12000\nEU,18500\nAPAC,9400", ['source' => 'bytes']);
 // or pass a file path:
-$schema = Agent::fromCsv('/path/to/data.csv');
+$schema = Agent::fromCsv('/path/to/data.csv', ['source' => 'path']);
 
 Agent::write($schema, '/path/to/data.xlsx');
 </code-snippet>

@@ -373,7 +373,7 @@ Three helpers replace hand-crafted schema arrays — type inference reads header
 
 ```php
 HolySheet\Agent::fromArray($rows, $headers);
-HolySheet\Agent::fromCsv($csvOrPath);
+HolySheet\Agent::fromCsv($csvContents, ['source' => 'bytes']);
 HolySheet\Laravel\Facades\HolySheet::fromQuery($eloquentBuilder, $columns);
 ```
 

@@ -6,6 +6,7 @@ namespace HolySheet\Reader;
 
 use HolySheet\Reader\Format\DateInverter;
 use HolySheet\Schema\DataValidations;
+use HolySheet\Schema\MergedRegions;
 use HolySheet\Workbook\Cell;
 use HolySheet\Workbook\CellAddress;
 use HolySheet\Workbook\CellComment;
@@ -67,10 +68,13 @@ final class WorkbookSchema
             'name' => $sheet->name,
             'cells' => $cells,
         ];
-        if ($sheet->mergedRegions !== []) {
+        // A file may carry malformed refs. Return only merges the schema can write.
+        $merges = array_values(array_filter($sheet->mergedRegions,
+            static fn (MergedRegion $m): bool => MergedRegions::isAddress($m->start) && MergedRegions::isAddress($m->end)));
+        if ($merges !== []) {
             $out['mergedRegions'] = array_map(
                 fn (MergedRegion $m) => ['start' => $m->start, 'end' => $m->end],
-                $sheet->mergedRegions,
+                $merges,
             );
         }
         if ($sheet->columnWidths !== []) {

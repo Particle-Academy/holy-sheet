@@ -357,6 +357,12 @@ final class Validator
             $errors = array_merge($errors, $this->validateCharts($sheet['charts'], $path, (string) ($sheet['name'] ?? '')));
         }
 
+        if (array_key_exists('mergedRegions', $sheet)) {
+            foreach (MergedRegions::problems($sheet['mergedRegions']) as [$sub, $expected, $got, $value, $hint]) {
+                $errors[] = $this->error("{$path}.mergedRegions{$sub}", $expected, $got, $value, $hint);
+            }
+        }
+
         if (array_key_exists('dataValidations', $sheet)) {
             $list = $sheet['dataValidations'];
             if (!is_array($list) || ($list !== [] && !array_is_list($list))) {

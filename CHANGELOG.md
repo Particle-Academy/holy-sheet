@@ -4,6 +4,16 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+### Fixed
+
+- Malformed `mergedRegions` now gives a finding at each invalid entry or address,
+  including the required `{"start":"A1","end":"D1"}` shape. Because writes
+  already validate, they now refuse these schemas before writing instead of
+  silently losing a merge. Use a list of these objects with valid A1 addresses;
+  `validateAndRepair()` reports ambiguous merges without guessing a repair.
+  Readers omit malformed merge addresses from external files so their output
+  remains writable.
+
 ## [2.18.0] - 2026-12-30
 
 ### Fixed

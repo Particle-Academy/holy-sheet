@@ -13,7 +13,11 @@ final class MergedRegions
 
     public static function isAddress(mixed $value): bool
     {
-        $cell = is_string($value) ? CellAddress::parse($value) : null;
+        // Check the literal A1 spelling before the runtimes trim or uppercase it.
+        if (! is_string($value) || strlen($value) > 40 || preg_match('/^[A-Za-z]+[0-9]+$/D', $value) !== 1) {
+            return false;
+        }
+        $cell = CellAddress::parse($value);
 
         return $cell !== null && $cell[0] <= 16383 && $cell[1] >= 1 && $cell[1] <= 1048576;
     }

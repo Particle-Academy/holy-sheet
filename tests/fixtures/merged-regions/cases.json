@@ -1088,6 +1088,210 @@
           "hint": "A merged region is an object: {\"start\":\"A1\",\"end\":\"D1\"}. Use A1 cell addresses on this sheet."
         }
       ]
+    },
+    {
+      "what": "dotless letter",
+      "schema": {
+        "sheets": [
+          {
+            "name": "Before",
+            "cells": {
+              "A1": "Unchanged"
+            }
+          },
+          {
+            "name": "Merged",
+            "cells": {
+              "A1": "Heading"
+            },
+            "mergedRegions": [
+              {
+                "start": "A1",
+                "end": "ı1"
+              }
+            ]
+          }
+        ]
+      },
+      "errors": [
+        {
+          "path": "sheets[1].mergedRegions[0].end",
+          "expected": "an A1 cell address",
+          "got": "string",
+          "value": "ı1",
+          "hint": "A merged region is an object: {\"start\":\"A1\",\"end\":\"D1\"}. Use A1 cell addresses on this sheet."
+        }
+      ]
+    },
+    {
+      "what": "long s",
+      "schema": {
+        "sheets": [
+          {
+            "name": "Before",
+            "cells": {
+              "A1": "Unchanged"
+            }
+          },
+          {
+            "name": "Merged",
+            "cells": {
+              "A1": "Heading"
+            },
+            "mergedRegions": [
+              {
+                "start": "A1",
+                "end": "ſ1"
+              }
+            ]
+          }
+        ]
+      },
+      "errors": [
+        {
+          "path": "sheets[1].mergedRegions[0].end",
+          "expected": "an A1 cell address",
+          "got": "string",
+          "value": "ſ1",
+          "hint": "A merged region is an object: {\"start\":\"A1\",\"end\":\"D1\"}. Use A1 cell addresses on this sheet."
+        }
+      ]
+    },
+    {
+      "what": "sharp s",
+      "schema": {
+        "sheets": [
+          {
+            "name": "Before",
+            "cells": {
+              "A1": "Unchanged"
+            }
+          },
+          {
+            "name": "Merged",
+            "cells": {
+              "A1": "Heading"
+            },
+            "mergedRegions": [
+              {
+                "start": "A1",
+                "end": "ß1"
+              }
+            ]
+          }
+        ]
+      },
+      "errors": [
+        {
+          "path": "sheets[1].mergedRegions[0].end",
+          "expected": "an A1 cell address",
+          "got": "string",
+          "value": "ß1",
+          "hint": "A merged region is an object: {\"start\":\"A1\",\"end\":\"D1\"}. Use A1 cell addresses on this sheet."
+        }
+      ]
+    },
+    {
+      "what": "Unicode digit",
+      "schema": {
+        "sheets": [
+          {
+            "name": "Before",
+            "cells": {
+              "A1": "Unchanged"
+            }
+          },
+          {
+            "name": "Merged",
+            "cells": {
+              "A1": "Heading"
+            },
+            "mergedRegions": [
+              {
+                "start": "A1",
+                "end": "A１"
+              }
+            ]
+          }
+        ]
+      },
+      "errors": [
+        {
+          "path": "sheets[1].mergedRegions[0].end",
+          "expected": "an A1 cell address",
+          "got": "string",
+          "value": "A１",
+          "hint": "A merged region is an object: {\"start\":\"A1\",\"end\":\"D1\"}. Use A1 cell addresses on this sheet."
+        }
+      ]
+    },
+    {
+      "what": "trailing newline",
+      "schema": {
+        "sheets": [
+          {
+            "name": "Before",
+            "cells": {
+              "A1": "Unchanged"
+            }
+          },
+          {
+            "name": "Merged",
+            "cells": {
+              "A1": "Heading"
+            },
+            "mergedRegions": [
+              {
+                "start": "A1",
+                "end": "A1\n"
+              }
+            ]
+          }
+        ]
+      },
+      "errors": [
+        {
+          "path": "sheets[1].mergedRegions[0].end",
+          "expected": "an A1 cell address",
+          "got": "string",
+          "value": "A1\n",
+          "hint": "A merged region is an object: {\"start\":\"A1\",\"end\":\"D1\"}. Use A1 cell addresses on this sheet."
+        }
+      ]
+    },
+    {
+      "what": "padded address",
+      "schema": {
+        "sheets": [
+          {
+            "name": "Before",
+            "cells": {
+              "A1": "Unchanged"
+            }
+          },
+          {
+            "name": "Merged",
+            "cells": {
+              "A1": "Heading"
+            },
+            "mergedRegions": [
+              {
+                "start": "A1",
+                "end": " A1 "
+              }
+            ]
+          }
+        ]
+      },
+      "errors": [
+        {
+          "path": "sheets[1].mergedRegions[0].end",
+          "expected": "an A1 cell address",
+          "got": "string",
+          "value": " A1 ",
+          "hint": "A merged region is an object: {\"start\":\"A1\",\"end\":\"D1\"}. Use A1 cell addresses on this sheet."
+        }
+      ]
     }
   ]
 }

@@ -11,7 +11,7 @@ function mergedRegionCases(): array
 {
     $file = __DIR__.'/../fixtures/merged-regions/cases.json';
     $cases = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR)['cases'];
-    if (count($cases) !== 34) {
+    if (count($cases) !== 40) {
         throw new RuntimeException('The shared merged-region inventory changed.');
     }
 

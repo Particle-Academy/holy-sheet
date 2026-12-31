@@ -261,6 +261,12 @@ a message like `Source archive refused: archive_limit (maxPartBytes is
 positive integer, or a name that is no limit, is refused before the file is
 opened, naming it.
 
+**Need less memory? Lower `maxPartBytes`.** It bounds what one sheet costs:
+a sheet that fills a whole 64 MiB part takes about 2 GB in PHP, part of it in libxml,
+where `memory_limit` does not see it. The peak falls roughly in step with the
+limit: `'limits' => ['maxPartBytes' => 16 * 1048576]` for about a quarter of it. What the sheets of a
+workbook come to together is held by `maxExpandedBytes`.
+
 **The limits fire before the expensive part.** The byte limits are checked
 from the zip's central directory before anything is inflated. Rows, columns,
 cells and shared strings are counted by streaming each part (no tree is built),

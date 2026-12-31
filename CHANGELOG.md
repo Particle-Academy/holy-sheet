@@ -4,6 +4,8 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-31
+
 ### Security
 
 - **BREAKING (in a minor): a workbook may define at most 50,000 styles.** The reader

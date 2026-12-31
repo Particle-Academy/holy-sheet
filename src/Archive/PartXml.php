@@ -107,11 +107,11 @@ final class PartXml
      *
      * @param  callable(int, string, string, \XMLReader|array<string,string>, array<string,true>=):mixed  $visit
      * @param  array<string,true>  $once
-     * @param  bool  $allowWarnings  the worksheet reader must accept non-fatal namespace warnings, as SimpleXML does
+     * @param  bool  $allowNonFatal  the worksheet reader accepts non-fatal namespace diagnostics, as SimpleXML does
      *
      * @throws UnsupportedFormatException when the part carries a DOCTYPE
      */
-    public static function stream(string $xml, int $maxDepth, callable $visit, array $once = [], bool $allowWarnings = false): bool
+    public static function stream(string $xml, int $maxDepth, callable $visit, array $once = [], bool $allowNonFatal = false): bool
     {
         if ($xml === '') {
             return false;
@@ -162,11 +162,11 @@ final class PartXml
                 $ok = $reader->read();
             }
 
-            if (! $allowWarnings) {
+            if (! $allowNonFatal) {
                 return libxml_get_last_error() === false;
             }
             foreach (libxml_get_errors() as $error) {
-                if ($error->level >= LIBXML_ERR_ERROR) {
+                if ($error->level >= LIBXML_ERR_FATAL) {
                     return false;
                 }
             }
@@ -194,7 +194,7 @@ final class PartXml
      */
     public static function worksheet(string $xml, callable $cells): SimpleXMLElement|false
     {
-        if (! self::stream($xml, 0, static fn () => null, allowWarnings: true)) {
+        if (! self::stream($xml, 0, static fn () => null, allowNonFatal: true)) {
             return false;
         }
         $prev = libxml_use_internal_errors(true);
@@ -213,7 +213,7 @@ final class PartXml
             $inRow = false;
             $seenData = false;
             $keep = ['sheetPr' => true, 'sheetViews' => true, 'cols' => true, 'mergeCells' => true,
-                'pageSetup' => true, 'headerFooter' => true, 'dataValidations' => true];
+                'pageSetup' => true, 'headerFooter' => true, 'dataValidations' => true, 'extLst' => true];
             $flush = static function () use (&$batch, &$root, &$rootName, $cells): void {
                 if ($batch === '') {
                     return;
@@ -238,7 +238,9 @@ final class PartXml
                             $seenData = true;
                             $inData = ! $reader->isEmptyElement;
                         } else {
-                            if ($reader->prefix === '' && isset($keep[$reader->localName])) {
+                            // Data validation extensions are matched by local name,
+                            // including a prefixed container, by the existing parser.
+                            if (isset($keep[$reader->localName])) {
                                 $metadata .= $reader->readOuterXml();
                             }
                             $ok = $reader->next();

@@ -97,6 +97,8 @@ it('keeps namespace scopes, unusual cell bodies and empty containers unchanged',
     ['<sheetData/><sheetData><row><c r="A1"><v>99</v></c></row></sheetData>'],
     ['<sheetData><row/><row><c r="A1"><v>2</v></c></row><row/></sheetData>'],
     ['<sheetData><row><c r="A1" t="inlineStr"><is><t>'.str_repeat('x', 100000).'</t></is></c></row></sheetData>'],
+    ['<q:dataValidations xmlns:q="urn:fixture"><q:dataValidation type="whole" sqref="A1"><q:formula1>1</q:formula1><q:formula2>5</q:formula2></q:dataValidation></q:dataValidations>'],
+    ['<q:extLst xmlns:q="urn:fixture"><ext><dataValidations><dataValidation type="whole" sqref="A1"><formula1>1</formula1><formula2>5</formula2></dataValidation></dataValidations></ext></q:extLst>'],
 ]);
 
 it('keeps the large-sheet DOCTYPE refusal for encoded input', function () {
@@ -106,12 +108,32 @@ it('keeps the large-sheet DOCTYPE refusal for encoded input', function () {
         ->toThrow(UnsupportedFormatException::class, 'carries a DOCTYPE');
 });
 
-it('keeps XML that the original parser accepts with a namespace warning', function () {
-    $body = '<sheetData><row><c r="A1"><v>2</v></c></row></sheetData>';
-    $read = static fn (bool $large): array => WorkbookSchema::fromWorkbook(new Workbook([WorksheetParser::parse(
-        str_replace('http://schemas.openxmlformats.org/spreadsheetml/2006/main', 'relative', boundedWorksheet($body, $large)), 'Data', [],
-    )]));
+it('keeps XML that the original parser accepts with a namespace diagnostic', function (string $body, bool $relative) {
+    $read = static function (bool $large) use ($body, $relative): array {
+        $xml = boundedWorksheet($body, $large);
+        if ($relative) {
+            $xml = str_replace('http://schemas.openxmlformats.org/spreadsheetml/2006/main', 'relative', $xml);
+        }
+
+        return WorkbookSchema::fromWorkbook(new Workbook([WorksheetParser::parse($xml, 'Data', [])]));
+    };
     expect($read(true))->toBe($read(false));
+})->with([
+    ['<sheetData><row><c r="A1"><v>2</v></c></row></sheetData>', true],
+    ['<sheetData><row unknown:x="1"><c r="A1"><v>2</v></c></row></sheetData>', false],
+    ['<sheetData><row><c r="A1"><v unknown:x="1">2</v></c></row></sheetData>', false],
+]);
+
+it('keeps extension data validations in a large worksheet', function () {
+    $body = '<sheetData><row><c r="A1"><v>2</v></c></row></sheetData>'
+        .'<extLst><ext uri="fixture"><x14:dataValidations xmlns:x14="urn:fixture" xmlns:xm="urn:formula">'
+        .'<x14:dataValidation type="whole" operator="between" allowBlank="1" showErrorMessage="1"><x14:formula1><xm:f>1</xm:f></x14:formula1>'
+        .'<x14:formula2><xm:f>5</xm:f></x14:formula2><xm:sqref>B2</xm:sqref></x14:dataValidation>'
+        .'</x14:dataValidations></ext></extLst>';
+    $schema = WorkbookSchema::fromWorkbook(new Workbook([WorksheetParser::parse(boundedWorksheet($body, true), 'Data', [])]));
+    expect($schema['sheets'][0]['dataValidations'] ?? [])->toBe([
+        ['range' => 'B2', 'type' => 'whole', 'operator' => 'between', 'min' => 1, 'max' => 5],
+    ]);
 });
 
 it('keeps the same large-sheet limit refusal as the small path', function () {

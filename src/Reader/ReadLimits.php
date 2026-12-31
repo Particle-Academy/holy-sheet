@@ -33,6 +33,10 @@ use HolySheet\Workbook\CellAddress;
  * - `maxMergedRegions`: the whole workbook, a repeated ODS span once for each repeat.
  * - `maxColumnDefinitions`: per sheet, its `<col>` elements.
  * - `maxSheets`: the sheets the read is asked for.
+ * - `maxStyles`: the whole workbook, every entry of its style lists (STYLE_LISTS):
+ *   in xl/styles.xml the cell formats, cell style formats, named styles, fonts,
+ *   fills, borders, number formats and differential formats, added up; in an ODS
+ *   file the common and automatic styles of styles.xml and content.xml.
  * - `maxElements`: per part, its XML elements, used or not: each becomes a node.
  * - `maxAttributes`: per XML element. libxml compares each attribute with all
  *   before it, so 100,000 of them on one element ran for minutes.
@@ -75,6 +79,7 @@ final class ReadLimits
         'maxMergedRegions' => 100000,
         'maxColumnDefinitions' => 16384,
         'maxSheets' => 10000,
+        'maxStyles' => 50000,
         'maxElements' => 8388608,
         'maxAttributes' => 256,
         'maxNamespaceLookups' => 268435456,
@@ -82,6 +87,13 @@ final class ReadLimits
 
     /** The most `maxCells` grows to by itself. An app can still set more. */
     public const MOST_CELLS = 20000000;
+
+    /** The lists whose entries are styles, by local name, directly under the root of a part: .xlsx, then .ods. */
+    private const STYLE_LISTS = [
+        'cellXfs' => true, 'cellStyleXfs' => true, 'cellStyles' => true, 'fonts' => true, 'fills' => true,
+        'borders' => true, 'numFmts' => true, 'dxfs' => true,
+        'styles' => true, 'automatic-styles' => true,
+    ];
 
     /** What a part used again counts for at least, so that tiny ones are bounded too. */
     private const LEAST_REUSED_BYTES = 4096;
@@ -102,6 +114,9 @@ final class ReadLimits
     private int $textBytes = 0;
 
     private int $merges = 0;
+
+    /** @var array<string,int> the styles of each part counted so far, by name */
+    private array $styles = [];
 
     private int $reusedBytes = 0;
 
@@ -195,6 +210,36 @@ final class ReadLimits
     public function sheets(int $count): void
     {
         self::check('maxSheets', $this->limits['maxSheets'], $count);
+    }
+
+    /**
+     * Count the styles of a part BEFORE it is parsed, and add them to those of
+     * the workbook's other parts. A part is counted once, however many times it
+     * is parsed. Every entry of every list counts, whatever its name or prefix
+     * and whether the read uses it or not: each becomes a node, and most a value.
+     */
+    public function stylesPart(string $name, string $xml): void
+    {
+        if (isset($this->styles[$name])) {
+            return;
+        }
+        $count = 0;
+        $inList = false;
+        $visit = static function (int $depth, string $prefix, string $element) use (&$count, &$inList): void {
+            if ($depth === 1) {
+                $inList = isset(self::STYLE_LISTS[$element]);
+            } elseif ($depth === 2 && $inList) {
+                $count++;
+            }
+        };
+        if (! PartXml::stream($xml, 2, $visit)) {
+            // Malformed: recounted without libxml, as worksheetPart() does.
+            $count = 0;
+            $inList = false;
+            PartXml::scanTags($xml, 2, $visit);
+        }
+        $this->styles[$name] = $count;
+        self::check('maxStyles', $this->limits['maxStyles'], array_sum($this->styles));
     }
 
     /** Merged regions about to be built. */

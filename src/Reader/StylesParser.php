@@ -25,10 +25,14 @@ use SimpleXMLElement;
 final class StylesParser
 {
     /**
+     * The styles are counted before any is built, so a refusal under `maxStyles`
+     * costs neither the parse nor anything made from it.
+     *
      * @return list<?CellFormat>  index = xf id; null = no style (unformatted)
      */
-    public static function parse(string $stylesXml): array
+    public static function parse(string $stylesXml, ?ReadLimits $limits = null): array
     {
+        $limits?->stylesPart('styles', $stylesXml);
         $xml = PartXml::simple($stylesXml);
         if ($xml === false) return [];
 

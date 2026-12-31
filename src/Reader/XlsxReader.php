@@ -80,7 +80,7 @@ final class XlsxReader
         // say; the conventional names are only the fallback for a package that
         // declares neither.
         $stylesXml = self::workbookPart($read, $workbookRels, $workbookPath, 'styles', 'xl/styles.xml');
-        $stylesIndex = is_string($stylesXml) ? StylesParser::parse($stylesXml) : [];
+        $stylesIndex = is_string($stylesXml) ? StylesParser::parse($stylesXml, $limits) : [];
 
         $sharedStringsXml = self::workbookPart($read, $workbookRels, $workbookPath, 'sharedStrings', 'xl/sharedStrings.xml');
         $sharedStrings = is_string($sharedStringsXml) ? SharedStringsParser::parse($sharedStringsXml, $limits) : [];

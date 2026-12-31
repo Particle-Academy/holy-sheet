@@ -194,6 +194,7 @@ A read is bounded by what the file expands into, not only by its bytes:
 | `maxMergedRegions` | 100,000 | the whole workbook, a repeated ODS span once for each repeat |
 | `maxColumnDefinitions` | 16,384, or `maxColumns` if you raise it past that | per sheet: `<col>` elements |
 | `maxSheets` | 10,000 | the sheets the read is asked for |
+| `maxStyles` | 50,000 | the whole workbook, every entry of its style lists. `.xlsx`: cell formats, cell style formats, named styles, fonts, fills, borders, number formats and differential formats, added up. `.ods`: the common and automatic styles. Raise it for a workbook you trust that has collected copies of its styles over the years |
 | `maxElements` | 8,388,608, or 1 for 8 bytes of `maxPartBytes` if that is more | per part: XML elements, used or not |
 | `maxAttributes` | 256 | per XML element, namespace declarations included |
 | `maxNamespaceLookups` | 268,435,456, or 4 for each byte of `maxPartBytes`, or 1 for each byte of `maxExpandedBytes`, whichever is most | the whole file: for each XML element and attribute, the namespace declarations in scope there. An ordinary file needs up to about 2 for each byte of its XML |
@@ -238,7 +239,7 @@ real cost of a read is memory.
 | `maxCells` | 5,368,709, more when you raise `maxExpandedBytes` | the workbook |
 | `maxSharedStrings` | 20,000,000 | the shared-strings table |
 | `maxDataValidations` | 100,000 | the workbook, every range a rule covers |
-| `maxRepeatedCells`, `maxRepeatedTextBytes`, `maxMergedRegions`, `maxColumnDefinitions`, `maxSheets`, `maxElements`, `maxAttributes`, `maxNamespaceLookups` | in the table above | what a small file can multiply |
+| `maxRepeatedCells`, `maxRepeatedTextBytes`, `maxMergedRegions`, `maxColumnDefinitions`, `maxSheets`, `maxStyles`, `maxElements`, `maxAttributes`, `maxNamespaceLookups` | in the table above | what a small file can multiply |
 
 ```php
 // One read:

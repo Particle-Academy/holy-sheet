@@ -100,11 +100,16 @@ final class OdsReader
         if ($content === null) {
             throw new RuntimeException("[holy-sheet] missing content.xml in {$path}");
         }
+        // Its automatic styles, counted before the parse builds them.
+        $counted->stylesPart('content.xml', $content);
         $contentXml = PartXml::simple($content);
         if ($contentXml === false) {
             throw new RuntimeException("[holy-sheet] failed to parse content.xml in {$path}");
         }
         $styles = $read('styles.xml');
+        if (is_string($styles)) {
+            $counted->stylesPart('styles.xml', $styles);
+        }
         $stylesXml = is_string($styles) ? PartXml::simple($styles) : false;
 
         $styleIndex = new OdsStyles($contentXml, $stylesXml === false ? null : $stylesXml);

@@ -67,7 +67,7 @@ return [
     | part together, and one part's size over its compressed size.
     | Read (what the bytes become): rows and columns per sheet, cells in the
     | workbook, entries in the shared-strings table, and what a small file can
-    | repeat: cells, text, merged regions, column definitions, sheets, XML
+    | repeat: cells, text, merged regions, column definitions, sheets, styles, XML
     | elements, attributes and namespaces. maxRows and maxColumns default to Excel's own
     | sheet limits. The README says what each one counts.
     |
@@ -85,6 +85,7 @@ return [
         'maxRepeatedCells' => 250000,
         'maxMergedRegions' => 100000,
         'maxSheets' => 10000,
+        'maxStyles' => 50000,
         'maxAttributes' => 256,
 
         // Not set here, so that each grows when you raise the limit it follows.

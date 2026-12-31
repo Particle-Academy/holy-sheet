@@ -6,6 +6,21 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ### Security
 
+- **BREAKING (in a minor): a workbook may define at most 50,000 styles.** A small
+  crafted `.xlsx` or `.ods` could define any number of them, and each was built
+  whether a cell used it or not, so one upload could take all the memory of the
+  process that read it. The new limit, `maxStyles` in `limits`, is one total over
+  a workbook's style lists: cell formats, cell style formats, named styles, fonts,
+  fills, borders, number formats and differential formats, or the common and
+  automatic styles of an `.ods`. They are counted before one is built, on every
+  way a file is read (`read`,
+  `describe`, `catalog`, `extract`, `export`) and when an `.ots` is converted. A file past the limit is a `ReadLimitExceeded` that
+  names it. **Who must act:** upgrade if you read files from other people; there is
+  nothing to set. An ordinary workbook is far below the limit. If one you trust is
+  refused, raise the limit for that read: `['limits' => ['maxStyles' => 200000]]`,
+  or `holy-sheet.limits.maxStyles` in Laravel. A config file you published before
+  needs no change. `catalog`, `extract`, `export` and `convertTemplate` read at the
+  defaults, as before: pass `catalog`, `extract` and `export` what `read` returned.
 - For user-supplied contents, set `source` to `bytes`; use `path` only for a
   trusted local file. The reader now supports that explicit choice and refuses
   a missing explicit path. Omitted options retain local guessing, while scheme

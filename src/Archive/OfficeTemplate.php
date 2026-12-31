@@ -236,6 +236,7 @@ final class OfficeTemplate
         foreach (['content.xml', 'META-INF/manifest.xml'] as $part) {
             $limits->elements($zip->read($part) ?? '');
         }
+        $limits->stylesPart('content.xml', $zip->read('content.xml') ?? '');
         $content = self::dom($zip->read('content.xml'));
         $body = $content !== null ? self::firstByLocalName($content, 'body') : null;
         $first = null;

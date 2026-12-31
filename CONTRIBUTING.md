@@ -126,7 +126,7 @@ parsed again, for a second sheet or to tell a template from a document, is count
 again: call `ReadLimits` `elements()` or `part()` once for each.
 
 **Read limits are counted BEFORE a part is parsed, never after.**
-`ReadLimits::worksheetPart()` and `sharedStringsPart()` stream the part through
+`ReadLimits::worksheetPart()`, `sharedStringsPart()` and `stylesPart()` stream the part through
 `PartXml::stream()` (XMLReader, no tree) and run before `PartXml::simple()`.
 Don't move a count onto the parsed `SimpleXMLElement`: libxml builds the whole
 tree first, outside PHP's `memory_limit`, so a 500,000-row sheet reached 6.1 GB

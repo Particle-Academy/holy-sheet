@@ -90,23 +90,23 @@ final class OdsReader
         $this->limits = $limits ?? ReadLimits::from();
         $counted = $this->limits;
         $sourceKind = OfficeTemplate::kind($zip, $path, $counted);
-        $read = static function (string $part) use ($zip, $counted): ?string {
+        $read = static function (string $part, bool $mixed = false) use ($zip, $counted): ?string {
             $xml = $zip->read($part);
-            if ($xml !== null) $counted->part($part, $xml);
+            if ($xml !== null) $counted->part($part, $xml, $mixed);
 
             return $xml;
         };
-        $content = $read('content.xml');
+        $content = $read('content.xml', true);
         if ($content === null) {
             throw new RuntimeException("[holy-sheet] missing content.xml in {$path}");
         }
-        // Its automatic styles, counted before the parse builds them.
+        // Its automatic styles and its structure, counted before the parse builds them.
         $counted->stylesPart('content.xml', $content);
         $contentXml = PartXml::simple($content);
         if ($contentXml === false) {
             throw new RuntimeException("[holy-sheet] failed to parse content.xml in {$path}");
         }
-        $styles = $read('styles.xml');
+        $styles = $read('styles.xml', true);
         if (is_string($styles)) {
             $counted->stylesPart('styles.xml', $styles);
         }

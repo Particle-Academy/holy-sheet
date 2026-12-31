@@ -101,7 +101,7 @@ final class OfficeTemplate
             // Reading this as merely unparsable would make the package a plain
             // document, and every declaration in it would go unchecked.
             try {
-                $limits->elements($types);
+                $limits->declaration($types);
             } catch (UnsupportedFormatException $e) {
                 throw PartXml::prologDeclaresDoctype($types) ? UnsupportedFormatException::refusedDeclaration($path) : $e;
             }
@@ -143,7 +143,7 @@ final class OfficeTemplate
 
         $types = $zip->read('[Content_Types].xml');
         if ($types !== null) {
-            $limits->elements($types);
+            $limits->declaration($types);
             $declared = self::declarations($types);
             if ($declared === null) {
                 throw new OfficeTemplateRefused('not_convertible');
@@ -170,7 +170,7 @@ final class OfficeTemplate
             $replacements = ['mimetype' => $target];
             $manifest = $zip->read('META-INF/manifest.xml');
             if ($manifest !== null) {
-                $limits->elements($manifest);
+                $limits->declaration($manifest);
                 $rewritten = self::rewriteManifestRoot($manifest, $from, $target);
                 if ($rewritten !== null) {
                     $replacements['META-INF/manifest.xml'] = $rewritten;
@@ -233,9 +233,8 @@ final class OfficeTemplate
 
             return self::DOCUMENT;
         }
-        foreach (['content.xml', 'META-INF/manifest.xml'] as $part) {
-            $limits->elements($zip->read($part) ?? '');
-        }
+        $limits->elements($zip->read('content.xml') ?? '');
+        $limits->declaration($zip->read('META-INF/manifest.xml') ?? '');
         $limits->stylesPart('content.xml', $zip->read('content.xml') ?? '');
         $content = self::dom($zip->read('content.xml'));
         $body = $content !== null ? self::firstByLocalName($content, 'body') : null;

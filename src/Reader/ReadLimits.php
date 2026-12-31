@@ -37,6 +37,11 @@ use HolySheet\Workbook\CellAddress;
  *   in xl/styles.xml the cell formats, cell style formats, named styles, fonts,
  *   fills, borders, number formats and differential formats, added up; in an ODS
  *   file the common and automatic styles of styles.xml and content.xml.
+ * - `maxStructureElements`: the whole workbook, its XML elements that are not cells,
+ *   strings or styles, which the limits above count (StructureCount says what is one
+ *   of those): defined names, relationships, comments, hyperlinks, data validations,
+ *   conditional formats, drawings, charts, rows without a cell, elements nobody
+ *   knows. A part used again counts again, since what is in it is built again.
  * - `maxElements`: per part, its XML elements, used or not: each becomes a node.
  * - `maxAttributes`: per XML element. libxml compares each attribute with all
  *   before it, so 100,000 of them on one element ran for minutes.
@@ -80,6 +85,7 @@ final class ReadLimits
         'maxColumnDefinitions' => 16384,
         'maxSheets' => 10000,
         'maxStyles' => 50000,
+        'maxStructureElements' => 500000,
         'maxElements' => 8388608,
         'maxAttributes' => 256,
         'maxNamespaceLookups' => 268435456,
@@ -118,15 +124,17 @@ final class ReadLimits
     /** @var array<string,int> the styles of each part counted so far, by name */
     private array $styles = [];
 
+    private int $structure = 0;
+
+    /** @var array<string,int> the elements of each part that holds only structure, by name */
+    private array $structureOf = [];
+
     private int $reusedBytes = 0;
 
     private int $namespaceLookups = 0;
 
     /** @var array<string,int> the namespace lookups of each part read so far, by name */
     private array $partsRead = [];
-
-    /** @var array<string,int> column letters => index, bounded so a hostile part cannot grow it */
-    private array $letterCache = [];
 
     /**
      * @param  array<string,int>  $limits
@@ -214,30 +222,35 @@ final class ReadLimits
 
     /**
      * Count the styles of a part BEFORE it is parsed, and add them to those of
-     * the workbook's other parts. A part is counted once, however many times it
+     * the workbook's other parts, and with them its elements that are neither
+     * styles nor, in an .ods, cells (`$root`: a place of StructureCount). A part is counted once, however many times it
      * is parsed. Every entry of every list counts, whatever its name or prefix
      * and whether the read uses it or not: each becomes a node, and most a value.
      */
-    public function stylesPart(string $name, string $xml): void
+    public function stylesPart(string $name, string $xml, string $root = 'ods'): void
     {
         if (isset($this->styles[$name])) {
             return;
         }
         $count = 0;
         $inList = false;
-        $visit = static function (int $depth, string $prefix, string $element) use (&$count, &$inList): void {
+        $structure = $this->structureCount($root);
+        $visit = static function (int $depth, string $prefix, string $element) use (&$count, &$inList, &$structure): void {
+            $structure->element($depth, $element);
             if ($depth === 1) {
                 $inList = isset(self::STYLE_LISTS[$element]);
             } elseif ($depth === 2 && $inList) {
                 $count++;
             }
         };
-        if (! PartXml::stream($xml, 2, $visit)) {
+        if (! PartXml::stream($xml, PHP_INT_MAX, $visit)) {
             // Malformed: recounted without libxml, as worksheetPart() does.
             $count = 0;
             $inList = false;
-            PartXml::scanTags($xml, 2, $visit);
+            $structure = $this->structureCount($root);
+            PartXml::scanTags($xml, PHP_INT_MAX, $visit);
         }
+        $this->structure = $structure->total();
         $this->styles[$name] = $count;
         self::check('maxStyles', $this->limits['maxStyles'], array_sum($this->styles));
     }
@@ -270,8 +283,22 @@ final class ReadLimits
      * may name one part) costs its bytes again, and those count against
      * `maxExpandedBytes` as the first reading's did, and its namespace lookups
      * count again. True when it was read before.
+     *
+     * `$mixed`: a worksheet, the shared strings, the styles or an .ods part, whose
+     * elements are not all structure. worksheetPart(), sharedStringsPart() and
+     * stylesPart() count those that are, and the caller goes on to one of them.
      */
-    public function part(string $name, string $xml): bool
+    public function part(string $name, string $xml, bool $mixed = false): bool
+    {
+        $again = $this->bytesOf($name, $xml, $mixed);
+        if (! $mixed) {
+            $this->structure($this->structureOf[$name]);
+        }
+
+        return $again;
+    }
+
+    private function bytesOf(string $name, string $xml, bool $mixed): bool
     {
         if (isset($this->partsRead[$name])) {
             $this->reusedBytes += max(strlen($xml), self::LEAST_REUSED_BYTES);
@@ -280,14 +307,26 @@ final class ReadLimits
             }
             $this->namespaceLookups += $this->partsRead[$name];
             self::check('maxNamespaceLookups', $this->limits['maxNamespaceLookups'], $this->namespaceLookups);
+            if (! $mixed) {
+                $this->structureOf[$name] ??= $this->countElements($xml, true);
+            }
 
             return true;
         }
         $before = $this->namespaceLookups;
-        $this->elements($xml);
+        $elements = $this->nodes($xml, ! $mixed);
+        if (! $mixed) {
+            $this->structureOf[$name] = $elements;
+        }
         $this->partsRead[$name] = $this->namespaceLookups - $before;
 
         return false;
+    }
+
+    /** A part that says what the package is, before it is parsed: all of it is structure. */
+    public function declaration(string $xml): void
+    {
+        $this->structure($this->nodes($xml, true));
     }
 
     /**
@@ -296,13 +335,44 @@ final class ReadLimits
      */
     public function elements(string $xml): void
     {
+        $this->nodes($xml, false);
+    }
+
+    private function nodes(string $xml, bool $structure): int
+    {
         $this->namespaceLookups = TagLimit::check(
             $xml,
             $this->limits['maxAttributes'],
             $this->limits['maxNamespaceLookups'],
             $this->namespaceLookups,
         );
-        PartXml::count($xml, $this->limits['maxElements'], fn (int $count) => self::check('maxElements', $this->limits['maxElements'], $count));
+
+        return $this->countElements($xml, $structure);
+    }
+
+    /** The elements of a part, at most those the limits still allow; exact when they are `$structure`. */
+    private function countElements(string $xml, bool $structure): int
+    {
+        $left = $structure ? $this->limits['maxStructureElements'] - $this->structure : PHP_INT_MAX;
+
+        return PartXml::count($xml, min($this->limits['maxElements'], $left), function (int $count) use ($left): void {
+            self::check('maxElements', $this->limits['maxElements'], $count);
+            $this->structure($left + 1);
+        }, $structure);
+    }
+
+    /** More elements that are neither cells, strings nor styles. */
+    private function structure(int $elements): void
+    {
+        $most = $this->limits['maxStructureElements'];
+        $this->structure += $elements;
+        // One past it, however many more there are: a part that streams is left there too.
+        self::check('maxStructureElements', $most, min($this->structure, $most + 1));
+    }
+
+    private function structureCount(string $root): StructureCount
+    {
+        return new StructureCount($root, $this->structure, $this->limits['maxStructureElements']);
     }
 
     /** One sheet's extent and cell count, in the order the checks are made: rows, columns, cells. */
@@ -317,7 +387,8 @@ final class ReadLimits
     /**
      * Count a worksheet part BEFORE it is parsed: the highest row a `<row r>`
      * or a cell uses, the highest column a cell or a `<col max>` uses, and
-     * every `<c>` element. It streams the part (PartXml::stream), so it holds
+     * every `<c>` element, and with them the elements that are no part of a cell
+     * (StructureCount). It streams the part (PartXml::stream), so it holds
      * nothing: until 2.14.0 this walked the parsed tree, and by then the tree
      * was built, so a limit could refuse a 10,000,000-cell sheet only after
      * libxml had spent gigabytes on it (and PHP's memory_limit, which does not
@@ -331,116 +402,46 @@ final class ReadLimits
      */
     public function worksheetPart(string $xml, bool $again = false): void
     {
-        $rows = $columns = $cells = $definitions = $merges = 0;
-        $seenCols = $seenSheetData = $seenMerges = false;
-        $in = null;      // 'cols' | 'sheetData' | 'mergeCells' | null: the depth-1 element we are inside
-        $inRow = false;
-        $visit = function (int $depth, string $prefix, string $name, \XMLReader|array $attrs) use (&$rows, &$columns, &$cells, &$definitions, &$merges, &$seenCols, &$seenSheetData, &$seenMerges, &$in, &$inRow): void {
-            $mine = $prefix === '';
-            if ($depth === 1) {
-                $in = null;
-                if ($mine && $name === 'cols' && ! $seenCols) {
-                    [$in, $seenCols] = ['cols', true];
-                } elseif ($mine && $name === 'sheetData' && ! $seenSheetData) {
-                    [$in, $seenSheetData] = ['sheetData', true];
-                } elseif ($mine && $name === 'mergeCells' && ! $seenMerges) {
-                    [$in, $seenMerges] = ['mergeCells', true];
-                }
-
-                return;
-            }
-            if ($depth === 2) {
-                $inRow = false;
-                if ($in === 'cols' && $mine && $name === 'col') {
-                    $definitions++;
-                    $columns = max($columns, self::number(self::attribute($attrs, 'max')));
-                } elseif ($in === 'sheetData' && $mine && $name === 'row') {
-                    $rows = max($rows, self::number(self::attribute($attrs, 'r')));
-                    $inRow = true;
-                } elseif ($in === 'mergeCells' && $mine && $name === 'mergeCell') {
-                    $merges++;
-                }
-
-                return;
-            }
-            if ($depth === 3 && $inRow && $mine && $name === 'c') {
-                // Refused the moment the workbook passes maxCells, rather than
-                // after streaming the rest: the message already says "at least".
-                if (++$cells + $this->cells > $this->limits['maxCells']) {
-                    throw new ReadLimitExceeded('maxCells', $this->limits['maxCells'], $cells + $this->cells);
-                }
-                [$columns, $rows] = $this->cellExtent(self::attribute($attrs, 'r'), $columns, $rows);
-            }
-        };
-        if (! PartXml::stream($xml, 3, $visit)) {
+        $count = new WorksheetCount($this->structureCount('sheet'), $this->cells, $this->limits['maxCells']);
+        if (! PartXml::stream($xml, PHP_INT_MAX, $count->element(...), WorksheetCount::PLAIN)) {
             // Malformed: what XMLReader delivered depends on the libxml version
             // (PartXml::scanTags says why), so count again without it.
-            $rows = $columns = $cells = $definitions = $merges = 0;
-            $seenCols = $seenSheetData = $seenMerges = $inRow = false;
-            $in = null;
-            PartXml::scanTags($xml, 3, $visit);
+            $count = new WorksheetCount($this->structureCount('sheet'), $this->cells, $this->limits['maxCells']);
+            PartXml::scanTags($xml, PHP_INT_MAX, $count->element(...));
         }
-        $this->sheet($rows, $columns, $cells);
+        $this->structure = $count->structure->total();
+        $this->sheet($count->rows, $count->columns, $count->cells);
         if ($again) {
-            $this->repeatedCells($cells);
+            $this->repeatedCells($count->cells);
         }
-        self::check('maxColumnDefinitions', $this->limits['maxColumnDefinitions'], $definitions);
-        $this->mergedRegions($merges);
-    }
-
-    /** @param  \XMLReader|array<string,string>  $attrs */
-    private static function attribute(\XMLReader|array $attrs, string $name): string
-    {
-        return is_array($attrs) ? ($attrs[$name] ?? '') : (string) $attrs->getAttribute($name);
+        self::check('maxColumnDefinitions', $this->limits['maxColumnDefinitions'], $count->definitions);
+        $this->mergedRegions($count->merges);
     }
 
     /**
      * Count a shared-strings part BEFORE it is parsed: its root's unprefixed
      * `si` children, streamed, so a table too big to parse is refused without
-     * being parsed. A malformed part is counted up to the error.
+     * being parsed; and with them the elements that are no part of a string. A
+     * malformed part is counted up to the error.
      */
     public function sharedStringsPart(string $xml): void
     {
         $count = 0;
-        $visit = function (int $depth, string $prefix, string $name) use (&$count): void {
+        $structure = $this->structureCount('strings');
+        $visit = function (int $depth, string $prefix, string $name) use (&$count, &$structure): void {
+            $structure->element($depth, $prefix === '' ? $name : ':'.$name);
             if ($depth === 1 && $prefix === '' && $name === 'si') {
                 $count++;
             }
         };
-        if (! PartXml::stream($xml, 1, $visit)) {
+        if (! PartXml::stream($xml, PHP_INT_MAX, $visit)) {
             // Malformed: recounted without libxml, as worksheetPart() does.
             $count = 0;
-            PartXml::scanTags($xml, 1, $visit);
+            $structure = $this->structureCount('strings');
+            PartXml::scanTags($xml, PHP_INT_MAX, $visit);
         }
+        $this->structure = $structure->total();
         $this->sharedStrings($count);
-    }
-
-    /**
-     * The extent one cell address adds: `[columns, rows]` after it.
-     *
-     * @return array{0:int,1:int}
-     */
-    private function cellExtent(string $r, int $columns, int $rows): array
-    {
-        // Fast path for the canonical form every writer emits; the same answer
-        // address() gives, without a regex per cell.
-        $n = strspn($r, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
-        $d = strspn($r, '0123456789', $n);
-        if ($n >= 1 && $n <= 7 && $d >= 1 && $d <= 15 && $n + $d === strlen($r)) {
-            $letters = substr($r, 0, $n);
-            $col = $this->letterCache[$letters] ?? null;
-            if ($col === null) {
-                $col = CellAddress::index($letters);
-                if (count($this->letterCache) < 20000) {
-                    $this->letterCache[$letters] = $col;
-                }
-            }
-
-            return [max($columns, $col + 1), max($rows, (int) substr($r, $n))];
-        }
-        $at = self::address($r);
-
-        return $at === null ? [$columns, $rows] : [max($columns, $at[0] + 1), max($rows, $at[1])];
     }
 
     /**
@@ -465,7 +466,7 @@ final class ReadLimits
      * Sixteen digits or more is 10^15, past every limit and still exact in all
      * three ports; anything that is not digits counts as 0, as it uses no row.
      */
-    private static function number(string $value): int
+    public static function number(string $value): int
     {
         $value = trim($value);
         if (preg_match('/^[0-9]+$/', $value) !== 1) {

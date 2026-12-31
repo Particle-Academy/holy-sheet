@@ -58,9 +58,10 @@ final class XlsxReader
 
         // The parts read more than once: what they hold is there again for a few bytes.
         $again = [];
-        $read = static function (string $part) use ($zip, $limits, &$again): ?string {
+        // `$mixed`: a part whose own parser counts what in it is structure (ReadLimits::part()).
+        $read = static function (string $part, bool $mixed = false) use ($zip, $limits, &$again): ?string {
             $xml = $zip->read($part);
-            if ($xml !== null && $limits->part($part, $xml)) {
+            if ($xml !== null && $limits->part($part, $xml, $mixed)) {
                 $again[$part] = true;
             }
 
@@ -90,31 +91,26 @@ final class XlsxReader
             throw new RuntimeException("[holy-sheet] failed to parse xl/workbook.xml in {$path}");
         }
 
-        if ($only !== null) {
-            $names = [];
-            if (isset($sheetsXml->sheets) && $sheetsXml->sheets->sheet) {
-                foreach ($sheetsXml->sheets->sheet as $sheetEl) {
-                    $names[] = (string) $sheetEl['name'];
-                }
+        $listed = []; // [name, relationship id, state]
+        if (isset($sheetsXml->sheets) && $sheetsXml->sheets->sheet) {
+            foreach ($sheetsXml->sheets->sheet as $sheetEl) {
+                $listed[] = [(string) $sheetEl['name'], (string) $sheetEl->attributes('r', true)->id, (string) $sheetEl['state']];
             }
-            if (! in_array($only, $names, true)) {
-                throw new SheetNotFoundException($only, $names);
-            }
+        }
+        $names = array_column($listed, 0);
+        if ($only !== null && ! in_array($only, $names, true)) {
+            throw new SheetNotFoundException($only, $names);
         }
 
         // What a data validation may point at: a sheet that is being read, or a
         // name for a range on one.
-        $described = [];
-        if (isset($sheetsXml->sheets) && $sheetsXml->sheets->sheet) {
-            foreach ($sheetsXml->sheets->sheet as $sheetEl) {
-                if ($only === null || (string) $sheetEl['name'] === $only) {
-                    $described[] = (string) $sheetEl['name'];
-                }
-            }
-        }
+        $described = $only === null ? $names : array_values(array_filter($names, static fn (string $name): bool => $name === $only));
         $limits->sheets(count($described));
-        $namesBySheet = self::namesBySheet($sheetsXml);
+        [$namesBySheet, $nameList, $refList] = self::definedNames($sheetsXml);
         $date1904 = self::usesDate1904($sheetsXml);
+        $activeTab = self::activeTab($sheetsXml);
+        // All that is wanted from it has been taken, and it can be bigger than the sheets.
+        unset($sheetsXml, $sheetEl, $workbookXml);
 
         $sheets = [];
         // The position in workbook.xml of each described sheet: activeTab
@@ -122,92 +118,92 @@ final class XlsxReader
         // missing part raises), but the mapping is kept explicit.
         $positions = [];
         $position = -1;
-        if (isset($sheetsXml->sheets) && $sheetsXml->sheets->sheet) {
-            foreach ($sheetsXml->sheets->sheet as $sheetEl) {
-                $position++;
-                $name = (string) $sheetEl['name'];
-                if ($only !== null && $name !== $only) continue;
-                $rId = (string) $sheetEl->attributes('r', true)->id;
-                $sheetRel = $workbookRels[$rId] ?? null;
-                if ($sheetRel === null || RelsParser::isExternal($sheetRel)) {
-                    throw new MissingPartException(null, $workbookPath, $rId);
+        foreach ($listed as [$name, $rId, $state]) {
+            $position++;
+            if ($only !== null && $name !== $only) continue;
+            $sheetRel = $workbookRels[$rId] ?? null;
+            if ($sheetRel === null || RelsParser::isExternal($sheetRel)) {
+                throw new MissingPartException(null, $workbookPath, $rId);
+            }
+
+            $sheetPath = RelsParser::resolve($workbookPath, $sheetRel['Target']);
+            $worksheetXml = self::requirePart($read, $sheetPath, $workbookPath, $rId, true);
+
+            // The sheet's own rels part sits beside it, named after its
+            // actual part -- not after its position in the tab strip, which
+            // need not match (sheet3.xml can be the first tab).
+            $sheetRelsXml = $read(RelsParser::relsPathOf($sheetPath));
+            $sheetRels = is_string($sheetRelsXml) ? RelsParser::parse($sheetRelsXml) : [];
+
+            $comments = [];
+            foreach (RelsParser::byType($sheetRels, '/comments') as $cId => $cr) {
+                $commentsXml = self::requirePart($read, RelsParser::resolve($sheetPath, $cr['Target']), $sheetPath, (string) $cId);
+                foreach (CommentsParser::parse($commentsXml) as $address => $comment) {
+                    $comments[$address] = $comment;
                 }
+            }
 
-                $sheetPath = RelsParser::resolve($workbookPath, $sheetRel['Target']);
-                $worksheetXml = self::requirePart($read, $sheetPath, $workbookPath, $rId);
+            $sheet = WorksheetParser::parse($worksheetXml, $name, $stylesIndex, $comments, $sharedStrings, $limits, $described, $namesBySheet[$position] ?? [], $date1904, $namesBySheet[''] ?? [], isset($again[$sheetPath]));
 
-                // The sheet's own rels part sits beside it, named after its
-                // actual part -- not after its position in the tab strip, which
-                // need not match (sheet3.xml can be the first tab).
-                $sheetRelsXml = $read(RelsParser::relsPathOf($sheetPath));
-                $sheetRels = is_string($sheetRelsXml) ? RelsParser::parse($sheetRelsXml) : [];
-
-                $comments = [];
-                foreach (RelsParser::byType($sheetRels, '/comments') as $cId => $cr) {
-                    $commentsXml = self::requirePart($read, RelsParser::resolve($sheetPath, $cr['Target']), $sheetPath, (string) $cId);
-                    foreach (CommentsParser::parse($commentsXml) as $address => $comment) {
-                        $comments[$address] = $comment;
-                    }
+            // Charts: sheet rels -> drawing -> drawing rels -> chart parts.
+            $charts = [];
+            foreach (RelsParser::byType($sheetRels, '/drawing') as $dId => $dr) {
+                $drawingPath = RelsParser::resolve($sheetPath, $dr['Target']);
+                $drawingXml = self::requirePart($read, $drawingPath, $sheetPath, (string) $dId);
+                // A drawing with no rels part holds no chart; that is not a missing part.
+                $drawingRelsXml = $read(RelsParser::relsPathOf($drawingPath));
+                if (! is_string($drawingRelsXml)) {
+                    continue;
                 }
-
-                $sheet = WorksheetParser::parse($worksheetXml, $name, $stylesIndex, $comments, $sharedStrings, $limits, $described, $namesBySheet[$position] ?? [], $date1904, $namesBySheet[''] ?? [], isset($again[$sheetPath]));
-
-                // Charts: sheet rels -> drawing -> drawing rels -> chart parts.
-                $charts = [];
-                foreach (RelsParser::byType($sheetRels, '/drawing') as $dId => $dr) {
-                    $drawingPath = RelsParser::resolve($sheetPath, $dr['Target']);
-                    $drawingXml = self::requirePart($read, $drawingPath, $sheetPath, (string) $dId);
-                    // A drawing with no rels part holds no chart; that is not a missing part.
-                    $drawingRelsXml = $read(RelsParser::relsPathOf($drawingPath));
-                    if (! is_string($drawingRelsXml)) {
+                $drawingRels = RelsParser::parse($drawingRelsXml);
+                foreach (ChartParser::anchors($drawingXml) as $anchor) {
+                    $chartRel = $drawingRels[$anchor['rel']] ?? null;
+                    if ($chartRel === null || RelsParser::isExternal($chartRel)) {
                         continue;
                     }
-                    $drawingRels = RelsParser::parse($drawingRelsXml);
-                    foreach (ChartParser::anchors($drawingXml) as $anchor) {
-                        $chartRel = $drawingRels[$anchor['rel']] ?? null;
-                        if ($chartRel === null || RelsParser::isExternal($chartRel)) {
-                            continue;
-                        }
-                        $chartXml = self::requirePart($read, RelsParser::resolve($drawingPath, $chartRel['Target']), $drawingPath, $anchor['rel']);
-                        $chart = ChartParser::chart($chartXml, $name, $anchor['from'], $anchor['to']);
-                        if ($chart !== null) {
-                            $charts[] = $chart;
-                        }
+                    $chartXml = self::requirePart($read, RelsParser::resolve($drawingPath, $chartRel['Target']), $drawingPath, $anchor['rel']);
+                    $chart = ChartParser::chart($chartXml, $name, $anchor['from'], $anchor['to']);
+                    if ($chart !== null) {
+                        $charts[] = $chart;
                     }
                 }
-                if ($charts !== []) {
-                    $sheet = $sheet->withCharts($charts);
-                }
-
-                // Excel tables: sheet rels -> table parts.
-                $tables = [];
-                foreach (RelsParser::byType($sheetRels, '/table') as $tId => $tr) {
-                    $tableXml = self::requirePart($read, RelsParser::resolve($sheetPath, $tr['Target']), $sheetPath, (string) $tId);
-                    $table = self::parseTable($tableXml);
-                    if ($table !== null) {
-                        $tables[] = $table;
-                    }
-                }
-                if ($tables !== []) {
-                    $sheet = $sheet->with(['tables' => $tables]);
-                }
-
-                $state = (string) $sheetEl['state'];
-                if ($state === 'hidden' || $state === 'veryHidden') {
-                    $sheet = $sheet->with(['state' => $state]);
-                }
-
-                $sheets[] = $sheet;
-                $positions[] = $position;
             }
+            if ($charts !== []) {
+                $sheet = $sheet->withCharts($charts);
+            }
+
+            // Excel tables: sheet rels -> table parts.
+            $tables = [];
+            foreach (RelsParser::byType($sheetRels, '/table') as $tId => $tr) {
+                $tableXml = self::requirePart($read, RelsParser::resolve($sheetPath, $tr['Target']), $sheetPath, (string) $tId);
+                $table = self::parseTable($tableXml);
+                if ($table !== null) {
+                    $tables[] = $table;
+                }
+            }
+            if ($tables !== []) {
+                $sheet = $sheet->with(['tables' => $tables]);
+            }
+
+            if ($state === 'hidden' || $state === 'veryHidden') {
+                $sheet = $sheet->with(['state' => $state]);
+            }
+
+            $sheets[] = $sheet;
+            $positions[] = $position;
         }
 
         $meta = $this->parseDocProps($read('docProps/core.xml'));
 
         // A read narrowed to one sheet is not the workbook, so it names no active sheet.
-        $active = $only === null && $sheets !== [] ? self::activeSheet($sheetsXml, $positions, $position) : null;
+        $active = $only === null && $sheets !== [] ? self::activeSheet($activeTab, $positions, $position) : null;
 
-        return new Workbook($sheets, $meta, $sourceKind, self::parseDefinedNames($sheetsXml), $date1904, $active);
+        $defined = [];
+        foreach ($nameList as $i => $name) {
+            $defined[] = ['name' => $name, 'ref' => $refList[$i]];
+        }
+
+        return new Workbook($sheets, $meta, $sourceKind, $defined, $date1904, $active);
     }
 
     /**
@@ -218,20 +214,22 @@ final class XlsxReader
      *
      * @param  list<int>  $positions  the workbook.xml position of each described sheet
      */
-    private static function activeSheet(SimpleXMLElement $workbook, array $positions, int $lastPosition): int
+    private static function activeSheet(string $activeTab, array $positions, int $lastPosition): int
     {
-        $tab = 0;
-        if (isset($workbook->bookViews->workbookView[0])) {
-            // xsd:unsignedInt collapses whitespace; only the four XML spaces.
-            $raw = trim((string) $workbook->bookViews->workbookView[0]['activeTab'], " \t\n\r");
-            if (preg_match('/^[0-9]+$/', $raw) === 1) {
-                // Past PHP_INT_MAX the cast saturates, and the clamp takes it to the last sheet.
-                $tab = min((int) $raw, max(0, $lastPosition));
-            }
-        }
+        // Past PHP_INT_MAX the cast saturates, and the clamp takes it to the last sheet.
+        $tab = preg_match('/^[0-9]+$/', $activeTab) === 1 ? min((int) $activeTab, max(0, $lastPosition)) : 0;
         $index = array_search($tab, $positions, true);
 
         return $index === false ? 0 : $index;
+    }
+
+    /** The `activeTab` as it is written, or '' when no view says one. */
+    private static function activeTab(SimpleXMLElement $workbook): string
+    {
+        // xsd:unsignedInt collapses whitespace; only the four XML spaces.
+        return isset($workbook->bookViews->workbookView[0])
+            ? trim((string) $workbook->bookViews->workbookView[0]['activeTab'], " \t\n\r")
+            : '';
     }
 
     /** Whether the workbook counts dates from 1904-01-01: `<workbookPr date1904="1"/>` (or "true"). */
@@ -241,49 +239,37 @@ final class XlsxReader
     }
 
     /**
-     * What each defined name stands for, lower-cased (ASCII, as names ignore
-     * case), keyed by the position of the sheet it belongs to, or '' for the
-     * whole workbook. A sheet's own name wins over the workbook's.
+     * The defined names, twice, in one pass so that both share their text:
      *
-     * @return array<int|string,array<string,string>>
+     * - what each stands for, lower-cased (ASCII, as names ignore case), keyed by
+     *   the position of the sheet it belongs to, or '' for the whole workbook. A
+     *   sheet's own name wins over the workbook's;
+     * - the workbook's own list, `ref` verbatim, as a list of names and one of refs,
+     *   which take a fifth of what an array for each name does. Excel's own `_xlnm.*`
+     *   names (print areas, filter ranges) are not names anyone chose and are left out.
+     *
+     * @return array{0:array<int|string,array<string,string>>,1:list<string>,2:list<string>}
      */
-    private static function namesBySheet(SimpleXMLElement $workbook): array
+    private static function definedNames(SimpleXMLElement $workbook): array
     {
-        $out = [];
-        if (! isset($workbook->definedNames) || ! $workbook->definedNames->definedName) {
-            return $out;
-        }
-        foreach ($workbook->definedNames->definedName as $dn) {
-            $scope = (string) $dn['localSheetId'];
-            if ($scope === '' || preg_match('/^[0-9]{1,9}$/D', $scope) === 1) {
-                $out[$scope === '' ? '' : (int) $scope][strtolower((string) $dn['name'])] ??= trim((string) $dn);
+        $bySheet = $names = $refs = [];
+        if (isset($workbook->definedNames) && $workbook->definedNames->definedName) {
+            foreach ($workbook->definedNames->definedName as $dn) {
+                $name = (string) $dn['name'];
+                $lower = strtolower($name);
+                $ref = trim((string) $dn);
+                $scope = (string) $dn['localSheetId'];
+                if ($scope === '' || preg_match('/^[0-9]{1,9}$/D', $scope) === 1) {
+                    $bySheet[$scope === '' ? '' : (int) $scope][$lower] ??= $ref;
+                }
+                if ($name !== '' && ! str_starts_with($lower, '_xlnm.')) {
+                    $names[] = $name;
+                    $refs[] = $ref;
+                }
             }
         }
 
-        return $out;
-    }
-
-    /**
-     * Workbook defined names, `ref` verbatim. Excel's own `_xlnm.*` names
-     * (print areas, filter ranges) are not names anyone chose and are left out.
-     *
-     * @return list<array{name:string,ref:string}>
-     */
-    private static function parseDefinedNames(SimpleXMLElement $workbook): array
-    {
-        $out = [];
-        if (!isset($workbook->definedNames) || !$workbook->definedNames->definedName) {
-            return $out;
-        }
-        foreach ($workbook->definedNames->definedName as $dn) {
-            $name = (string) $dn['name'];
-            if ($name === '' || str_starts_with(strtolower($name), '_xlnm.')) {
-                continue;
-            }
-            $out[] = ['name' => $name, 'ref' => trim((string) $dn)];
-        }
-
-        return $out;
+        return [$bySheet, $names, $refs];
     }
 
     /** @return array{name:string,ref:string,headerRowCount:int}|null */
@@ -334,11 +320,11 @@ final class XlsxReader
      * A part a relationship points at. Missing, it raises: a part skipped
      * silently is how a workbook read as having no sheets and no error.
      *
-     * @param  \Closure(string):?string  $read
+     * @param  \Closure(string, bool=):?string  $read
      */
-    private static function requirePart(\Closure $read, string $part, string $source, string $relId): string
+    private static function requirePart(\Closure $read, string $part, string $source, string $relId, bool $mixed = false): string
     {
-        $xml = $read($part);
+        $xml = $read($part, $mixed);
         if ($xml === null) {
             throw new MissingPartException($part, $source, $relId);
         }
@@ -352,17 +338,17 @@ final class XlsxReader
      * conventional `$fallback` when the workbook declares no such relationship.
      * A declared part that is missing raises.
      *
-     * @param  \Closure(string):?string  $read
+     * @param  \Closure(string, bool=):?string  $read
      * @param  array<string,array{Target:string,Type:string,TargetMode:string}>  $workbookRels
      */
     private static function workbookPart(\Closure $read, array $workbookRels, string $workbookPath, string $type, string $fallback): ?string
     {
         foreach ($workbookRels as $id => $rel) {
             if (! RelsParser::isExternal($rel) && str_ends_with($rel['Type'], '/'.$type)) {
-                return self::requirePart($read, RelsParser::resolve($workbookPath, $rel['Target']), $workbookPath, (string) $id);
+                return self::requirePart($read, RelsParser::resolve($workbookPath, $rel['Target']), $workbookPath, (string) $id, true);
             }
         }
 
-        return $read($fallback);
+        return $read($fallback, true);
     }
 }

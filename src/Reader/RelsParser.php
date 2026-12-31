@@ -26,19 +26,21 @@ final class RelsParser
      */
     public static function parse(string $relsXml): array
     {
-        $xml = PartXml::simple($relsXml);
-        if ($xml === false) return [];
+        // Streamed: the tree of a part this plain takes more than all that is kept of it.
+        $rels = $types = [];
+        $whole = PartXml::stream($relsXml, 1, static function (int $depth, string $prefix, string $name, \XMLReader $rel) use (&$rels, &$types): void {
+            if ($depth !== 1 || $prefix !== '' || $name !== 'Relationship') return;
 
-        $rels = [];
-        foreach ($xml->Relationship as $rel) {
-            $id = (string) $rel['Id'];
-            $rels[$id] = [
-                'Target' => (string) $rel['Target'],
-                'Type' => (string) $rel['Type'],
-                'TargetMode' => (string) $rel['TargetMode'] === 'External' ? 'External' : 'Internal',
+            $type = (string) $rel->getAttribute('Type');
+            $rels[(string) $rel->getAttribute('Id')] = [
+                'Target' => (string) $rel->getAttribute('Target'),
+                // One text for all of a type, of which a workbook has a dozen.
+                'Type' => count($types) < 100 ? $types[$type] ??= $type : ($types[$type] ?? $type),
+                'TargetMode' => $rel->getAttribute('TargetMode') === 'External' ? 'External' : 'Internal',
             ];
-        }
-        return $rels;
+        });
+
+        return $whole ? $rels : [];
     }
 
     /**

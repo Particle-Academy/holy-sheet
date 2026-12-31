@@ -140,6 +140,15 @@ byte tokenizer ported from holy-sheet-js `scanXml`: XMLReader's view of a
 malformed part changes with libxml (2.9.14 on CI delivered none of a truncated
 part's elements; 2.11.9 delivered all), so never trust its count there.
 
+**Everything that is not a cell, a string or a style is counted by `src/Reader/StructureCount.php`.**
+Its tables name the elements a reader expects in each place and are the same in all
+three ports; an element that is not in them, a second one where one is expected, and
+anything inside those count toward `maxStructureElements`. When the reader starts to
+read a new element of a sheet, a string or a style, add it to the tables in all three
+ports, or an ordinary file will be charged for it. A new part goes through
+`ReadLimits::part()` before it is parsed. The shared cases are `structureLimits` in the PHP
+repo's `read-options/cases.json`.
+
 **`[Content_Types].xml` is checked before anything else is read.** Declarations
 decide which other refusals apply, so a `DOCTYPE` there refuses the whole package
 (`refusedDeclaration()`) rather than reading as a package that declares nothing.

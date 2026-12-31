@@ -100,11 +100,17 @@ final class PartXml
      * delivers before a malformed part's error depends on the libxml version
      * (see scanTags()), so a caller that gets false recounts with scanTags().
      *
-     * @param  callable(int, string, string, \XMLReader|array<string,string>):void  $visit
+     * `$once`: names of children not worth a call. In an element for which `$visit`
+     * returned true, the first child of each of these names is stepped over; at the
+     * first thing else in it, `$visit` gets those met until then as a fifth argument,
+     * and every element after that. A million cells hold a `<v>` each.
+     *
+     * @param  callable(int, string, string, \XMLReader|array<string,string>, array<string,true>=):mixed  $visit
+     * @param  array<string,true>  $once
      *
      * @throws UnsupportedFormatException when the part carries a DOCTYPE
      */
-    public static function stream(string $xml, int $maxDepth, callable $visit): bool
+    public static function stream(string $xml, int $maxDepth, callable $visit, array $once = []): bool
     {
         if ($xml === '') {
             return false;
@@ -126,8 +132,25 @@ final class PartXml
                 }
                 if ($reader->nodeType === \XMLReader::ELEMENT) {
                     $depth = $reader->depth;
-                    if ($depth <= $maxDepth) {
-                        $visit($depth, $reader->prefix, $reader->localName, $reader);
+                    if ($depth <= $maxDepth && $visit($depth, $reader->prefix, $reader->localName, $reader) === true && ! $reader->isEmptyElement) {
+                        $met = [];
+                        while ($ok = $reader->read()) {
+                            if ($reader->nodeType === \XMLReader::ELEMENT) {
+                                $name = $reader->name;
+                                if (! isset($once[$name]) || isset($met[$name]) || $reader->depth !== $depth + 1) {
+                                    $visit($reader->depth, $reader->prefix, $reader->localName, $reader, $met);
+                                    break;
+                                }
+                                $met[$name] = true;
+                            } elseif ($reader->nodeType === \XMLReader::END_ELEMENT && $reader->depth === $depth) {
+                                break;
+                            }
+                        }
+                        if ($ok) {
+                            $ok = $reader->read();
+                        }
+
+                        continue;
                     }
                     if ($depth >= $maxDepth && ! $reader->isEmptyElement) {
                         $ok = $reader->next();
@@ -270,19 +293,32 @@ final class PartXml
      * A part in an encoding whose markup is not ASCII is counted in UTF-8 as
      * well as it stands, since libxml would decode it.
      *
+     * Returns how many there are when `$exact`, and otherwise at least as many.
+     *
      * @param  callable(int):void  $over
      */
-    public static function count(string $xml, int $maxElements, callable $over): void
+    public static function count(string $xml, int $maxElements, callable $over, bool $exact = false): int
     {
         $src = self::asciiCompatible($xml);
+        $most = 0;
         foreach (array_filter([$src, self::otherEncoding($src)], is_string(...)) as $text) {
             $starts = substr_count($text, '<') - substr_count($text, '</');
-            if ($starts <= $maxElements) {
+            if ($starts <= $maxElements && ! $exact) {
+                $most = max($most, $starts);
+
                 continue;
             }
             // Without a comment or CDATA to hold a `<`, that count is of elements.
-            if (! str_contains($text, '<!') && $starts - substr_count($text, '<?') > $maxElements) {
-                $over($maxElements + 1);
+            $instructions = substr_count($text, '<?');
+            if (! str_contains($text, '<!')) {
+                if ($starts - $instructions > $maxElements) {
+                    $over($maxElements + 1);
+                }
+                if ($instructions <= 1) {
+                    $most = max($most, $starts - $instructions);
+
+                    continue;
+                }
             }
             $elements = 0;
             self::walkTags($text, true, function () use ($maxElements, $over, &$elements): void {
@@ -290,7 +326,10 @@ final class PartXml
                     $over($elements);
                 }
             });
+            $most = max($most, $elements);
         }
+
+        return $most;
     }
 
     /**

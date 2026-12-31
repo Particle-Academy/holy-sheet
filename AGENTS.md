@@ -1,5 +1,9 @@
 # Using particle-academy/holy-sheet — guide for agents
 
+How an agent installs and uses this package in a consumer app. What the package
+is, is in [README.md](./README.md). Notes for working ON this repo's code are in
+[CONTRIBUTING.md](./CONTRIBUTING.md).
+
 ## Reading user-supplied contents
 
 For uploaded contents, select `source: "bytes"` in the reader's options; for CSV,
@@ -8,10 +12,6 @@ a missing file is an error. Without the option, local guessing remains for
 compatibility, but `scheme://` is never a pathname. The host must choose this
 option, not the upload or the model. The option applies to `read`, `describe`, `fromCsv`, `convertTemplate`,
 `catalog`, `extract` and `export`, and their existing wrappers.
-
-How an agent installs and uses this package in a consumer app. What the package
-is, is in [README.md](./README.md). Notes for working ON this repo's code are in
-[CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Install
 

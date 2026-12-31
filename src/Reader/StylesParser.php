@@ -32,7 +32,7 @@ final class StylesParser
      */
     public static function parse(string $stylesXml, ?ReadLimits $limits = null): array
     {
-        $limits?->stylesPart('styles', $stylesXml);
+        $limits?->stylesPart('styles', $stylesXml, 'styles');
         $xml = PartXml::simple($stylesXml);
         if ($xml === false) return [];
 

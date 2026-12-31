@@ -218,15 +218,7 @@
           }
         ]
       },
-      "errors": [
-        {
-          "path": "sheets[1].mergedRegions",
-          "expected": "a list of merged regions",
-          "got": "null",
-          "value": null,
-          "hint": "mergedRegions is a list: [{\"start\":\"A1\",\"end\":\"D1\"}]."
-        }
-      ]
+      "errors": []
     },
     {
       "what": "boolean container",

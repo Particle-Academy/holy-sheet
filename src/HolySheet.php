@@ -130,7 +130,7 @@ final class HolySheet
      * {@see Agent::read()}: bytes or a path back to a schema, under this
      * instance's limits.
      *
-     * @param  array{sheet?: string, limits?: array<string,int>}  $options
+     * @param  array{sheet?: string, limits?: array<string,int>, source?: 'bytes'|'path'}  $options
      * @return array<string,mixed>
      */
     public function read(string $bytesOrPath, array $options = []): array
@@ -155,9 +155,9 @@ final class HolySheet
     }
 
     /** {@see Agent::convertTemplate()}: .xltx/.ots to .xlsx/.ods and back. */
-    public function convertTemplate(string $bytesOrPath, ?string $to = null): string
+    public function convertTemplate(string $bytesOrPath, ?string $to = null, array $options = []): string
     {
-        return Agent::convertTemplate($bytesOrPath, $to);
+        return Agent::convertTemplate($bytesOrPath, $to, $options);
     }
 
     /**

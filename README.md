@@ -1,5 +1,14 @@
 # Holy Sheet
 
+## Reading user-supplied contents
+
+For uploaded contents, select `source: "bytes"` in the reader's options; for CSV,
+this means the text itself. A trusted local filename may use `source: "path"`;
+a missing file is an error. Without the option, local guessing remains for
+compatibility, but `scheme://` is never a pathname. The host must choose this
+option, not the upload or the model. The option applies to `read`, `describe`, `fromCsv`, `convertTemplate`,
+`catalog`, `extract` and `export`, and their existing wrappers.
+
 [![Fancified](art/fancified.svg)](https://particle.academy)
 
 **Standalone spreadsheet writing tool for agentic document creation.**
@@ -161,7 +170,7 @@ use HolySheet\Exceptions\ReadLimitExceeded;
 
 // Only the sheet you name is parsed. Names match exactly; an unknown one throws
 // SheetNotFoundException, whose message lists every sheet in the workbook.
-$schema = Agent::read($bytes, ['sheet' => 'Contacts']);
+$schema = Agent::read($bytes, ['source' => 'bytes', 'sheet' => 'Contacts']);
 
 // The sheet as rows of values in column order. A blank row in the middle is
 // [], so $rows[$n - 1] is always row n; trailing blank rows are not padded.
@@ -195,7 +204,7 @@ positive integers; an unknown key or any other value is refused as
 
 ```php
 try {
-    Agent::read($bytes, ['limits' => ['maxRows' => 200000]]);
+    Agent::read($bytes, ['source' => 'bytes', 'limits' => ['maxRows' => 200000]]);
 } catch (ReadLimitExceeded $e) {
     // $e->limit 'maxRows', $e->max 200000, $e->actual 250001, and a message for people:
     // "Spreadsheet refused: a sheet has 250,001 rows, over the limit of 200,000 rows (maxRows) by 50,001."
@@ -233,7 +242,7 @@ real cost of a read is memory.
 
 ```php
 // One read:
-Agent::read($bytes, ['limits' => ['maxPartBytes' => 160 * 1048576, 'maxCells' => 2500000]]);
+Agent::read($bytes, ['source' => 'bytes', 'limits' => ['maxPartBytes' => 160 * 1048576, 'maxCells' => 2500000]]);
 
 // Laravel, for every read through the facade or the container:
 // php artisan vendor:publish --tag=holy-sheet-config, then in config/holy-sheet.php

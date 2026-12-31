@@ -2,7 +2,7 @@
 
 `Agent::describe(string $path): array` round-trips an xlsx file back to a Holy Sheet schema. The returned array can be fed straight back into `Agent::write()` — that's the contract.
 
-`Agent::read(string $bytesOrPath): array` is the same read under the name the sibling packages (last-word, dark-slide, and holy-sheet's JS and Python ports) use, and it also takes raw bytes. `describe()` is unchanged.
+`Agent::read(string $bytesOrPath, array $options = []): array` is the same read under the name the sibling packages use. For uploaded contents, set `['source' => 'bytes']`; for a trusted local file, set `['source' => 'path']`. A missing explicit path is an error. Omission keeps legacy local guessing, but never for a `scheme://` address. `describe()` keeps its path default and also respects an explicit source.
 
 It reads an OpenDocument spreadsheet (`.ods`) too, into the same schema: see [OpenDocument spreadsheets](#opendocument-spreadsheets-ods).
 

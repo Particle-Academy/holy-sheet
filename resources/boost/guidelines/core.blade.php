@@ -9,6 +9,7 @@
 - **JSON Schema export**: `Agent::toolDefinition()` returns a JSON Schema describing the expected `$schema` shape — feed it directly into LLM tool registration.
 - **Validate-then-write semantics**: Every error is a structured array with `path`, `expected`, `got`, `value`, `hint` — easy for agents to feed back into their own next emission.
 - **CSV import + round-trip**: `Agent::fromCsv($csvOrPath)` lifts a CSV string or path into a Holy Sheet schema; `Agent::describe($path)` reads an existing xlsx or ods back into the same shape.
+- **User contents**: the host must pin `['source' => 'bytes']` for uploaded contents and CSV text. Use `['source' => 'path']` only for a trusted local file; missing files are errors. Scheme URLs are never paths. Do not let an upload or model choose this option.
 - **Real xlsx writer**: Writes proper Office Open XML — opens cleanly in Excel / Numbers / Google Sheets / LibreOffice Calc. No external office binaries; the writer is pure PHP.
 - **Optional Laravel adapter**: Auto-discovered `HolySheetServiceProvider` registers a `holy-sheet` container alias and config publishing — but the core works fine without Laravel.
 

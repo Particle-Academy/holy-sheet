@@ -155,7 +155,10 @@ final class Agent
     public static function describe(string $path, array $options = []): array
     {
         [$sheet, $limits] = self::readOptions($options);
-        if (!is_file($path)) {
+        $mode = \HolySheet\Helpers\InputSource::mode($options);
+        if ($mode === 'bytes') return self::read($path, $options);
+        if ($mode === 'path') \HolySheet\Helpers\InputSource::isPath($path, $options);
+        if (\HolySheet\Helpers\InputSource::isScheme($path) || !is_file($path)) {
             return ['error' => 'not_found', 'path' => $path];
         }
         // Opened once: the sniffed archive is the one read.
@@ -194,8 +197,9 @@ final class Agent
      */
     private static function readOptions(array $options): array
     {
+        \HolySheet\Helpers\InputSource::mode($options);
         foreach (array_keys($options) as $key) {
-            if ($key !== 'sheet' && $key !== 'limits') {
+            if ($key !== 'sheet' && $key !== 'limits' && $key !== 'source') {
                 throw new \InvalidArgumentException("[holy-sheet] unknown read option: {$key}");
             }
         }
@@ -221,7 +225,7 @@ final class Agent
      * never parsed); `limits` overrides ReadLimits::DEFAULTS and the archive's
      * own (ReadLimits::ARCHIVE_DEFAULTS), by name. `describe()` takes the same.
      *
-     * @param  array{sheet?: string, limits?: array<string,int>}  $options
+     * @param  array{sheet?: string, limits?: array<string,int>, source?: 'bytes'|'path'}  $options
      * @return array<string,mixed>
      *
      * @throws \HolySheet\Exceptions\ReadLimitExceeded when the file expands past a read limit
@@ -232,7 +236,7 @@ final class Agent
      */
     public static function read(string $bytesOrPath, array $options = []): array
     {
-        if (Exporter::isPath($bytesOrPath)) {
+        if (Exporter::isPath($bytesOrPath, $options)) {
             return self::describe($bytesOrPath, $options);
         }
         [$sheet, $limits] = self::readOptions($options);
@@ -252,10 +256,10 @@ final class Agent
      * @param  string|array<string,mixed>  $input  bytes, a path, or a model from read()
      * @return array<string,mixed>  `{ok: true, sheets, definedNames, tables, charts, guard}` or `{ok: false, refused: {reason}}`
      */
-    public static function catalog(string|array $input): array
+    public static function catalog(string|array $input, array $options = []): array
     {
         try {
-            $loaded = Exporter::load($input);
+            $loaded = Exporter::load($input, $options);
         } catch (InputRefused $e) {
             return ['ok' => false, 'refused' => ['reason' => $e->reason]];
         }
@@ -351,9 +355,9 @@ final class Agent
      * @throws \HolySheet\Exceptions\ArchiveRefused
      * @throws UnsupportedFormatException for anything that is not a spreadsheet package
      */
-    public static function convertTemplate(string $bytesOrPath, ?string $to = null): string
+    public static function convertTemplate(string $bytesOrPath, ?string $to = null, array $options = []): string
     {
-        $isPath = ! str_contains($bytesOrPath, "\0") && strlen($bytesOrPath) <= 4096 && is_file($bytesOrPath);
+        $isPath = \HolySheet\Helpers\InputSource::isPath($bytesOrPath, $options);
         $zip = $isPath ? SourceArchive::fromPath($bytesOrPath) : SourceArchive::open($bytesOrPath);
         $label = $isPath ? $bytesOrPath : '(bytes)';
         $mimetype = $zip->read('mimetype');

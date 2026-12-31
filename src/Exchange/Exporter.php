@@ -43,13 +43,14 @@ final class Exporter
      *
      * @throws InputRefused
      */
-    public static function load(string|array $input): array
+    public static function load(string|array $input, array $options = []): array
     {
+        \HolySheet\Helpers\InputSource::mode($options);
         if (\is_array($input)) {
             return ['model' => $input, 'kind' => null, 'zip' => null, 'sourceKind' => 'model'];
         }
         try {
-            if (self::isPath($input)) {
+            if (self::isPath($input, $options)) {
                 $zip = SourceArchive::fromPath($input);
                 $kind = FormatSniffer::sniffArchive($zip, $input);
             } else {
@@ -70,9 +71,9 @@ final class Exporter
         return ['model' => WorkbookSchema::fromWorkbook($workbook), 'kind' => $kind, 'zip' => $zip, 'sourceKind' => 'document'];
     }
 
-    public static function isPath(string $s): bool
+    public static function isPath(string $s, array $options = []): bool
     {
-        return ! str_contains($s, "\0") && \strlen($s) <= 4096 && is_file($s);
+        return \HolySheet\Helpers\InputSource::isPath($s, $options);
     }
 
     /**
@@ -159,8 +160,10 @@ final class Exporter
      */
     public static function extract(string|array $input, mixed $selector = null, array $options = []): array
     {
+        $sourceOptions = $options;
+        $options = \HolySheet\Helpers\InputSource::without($options);
         try {
-            $loaded = self::load($input);
+            $loaded = self::load($input, $sourceOptions);
         } catch (InputRefused $e) {
             return ['ok' => false, 'refused' => ['reason' => $e->reason]];
         }
@@ -212,6 +215,8 @@ final class Exporter
      */
     public static function export(string|array $input, string $target, ?array $options, ExportPolicy|array|null $policy, ?array $environment = null): array
     {
+        $sourceOptions = $options ?? [];
+        $options = $options === null ? null : \HolySheet\Helpers\InputSource::without($options);
         ExportPolicy::checkOptions($options);
         $policy = $policy instanceof ExportPolicy ? $policy : ExportPolicy::fromArray($policy);
         $options ??= [];
@@ -224,7 +229,7 @@ final class Exporter
         $no = static fn (string $reason, array $extra = []): array => ['ok' => false, 'refused' => ['reason' => $reason, 'target' => $target] + $extra];
 
         try {
-            $loaded = self::load($input);
+            $loaded = self::load($input, $sourceOptions);
         } catch (InputRefused $e) {
             return $no('export_refused', ['cause' => $e->reason]);
         }

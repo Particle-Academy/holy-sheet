@@ -26,10 +26,12 @@ final class CsvBuilder
      *   - 'enclosure' (default '"')
      *   - 'escape' (default none: a backslash is a character like any other)
      *   - 'sheetName' (default 'Sheet 1')
+     *   - 'source' ('bytes' for CSV text, 'path' for a trusted local file; omitted guesses locally)
      */
     public static function build(string $csvOrPath, array $options = []): array
     {
-        $csv = self::resolveContent($csvOrPath);
+        $csv = self::resolveContent($csvOrPath, $options);
+        $options = InputSource::without($options);
         // A byte order mark is no part of the first header.
         if (str_starts_with($csv, "\xEF\xBB\xBF")) $csv = substr($csv, 3);
         // fgetcsv knows no lone carriage return; old Mac files end lines with one.
@@ -108,15 +110,18 @@ final class CsvBuilder
      * "/" or drive letter ("C:\\"), the absence of newlines, AND a
      * readable file at that path → treat as path; otherwise as content.
      */
-    private static function resolveContent(string $csvOrPath): string
+    private static function resolveContent(string $csvOrPath, array $options = []): string
     {
         $looksLikePath = !str_contains($csvOrPath, "\n") && strlen($csvOrPath) < 4096;
-        if ($looksLikePath && is_file($csvOrPath) && is_readable($csvOrPath)) {
-            $contents = file_get_contents($csvOrPath);
+        if (InputSource::isPath($csvOrPath, $options, $looksLikePath) && is_readable($csvOrPath)) {
+            $contents = @file_get_contents($csvOrPath);
             if ($contents === false) {
                 throw new \RuntimeException("[holy-sheet] failed to read CSV at {$csvOrPath}");
             }
             return $contents;
+        }
+        if (InputSource::mode($options) === 'path') {
+            throw new \RuntimeException('[holy-sheet] could not read the CSV source path.');
         }
         return $csvOrPath;
     }

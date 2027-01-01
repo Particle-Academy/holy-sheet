@@ -174,7 +174,7 @@ final class SheetReferences
             $cell['formula'] = $formula;
             // A rename leaves the result as it was. Without the sheet there is none.
             if ($this->to === null) {
-                unset($cell['computedValue']);
+                $cell = StoredResults::without($cell);
             }
         }
 

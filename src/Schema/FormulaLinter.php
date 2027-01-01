@@ -180,6 +180,22 @@ final class FormulaLinter
     // Tokenizer                                                           //
     // ------------------------------------------------------------------ //
 
+    /**
+     * A formula's tokens, or null for one this tokenizer cannot read.
+     *
+     * @internal used by {@see \HolySheet\Ops\FormulaInputs}
+     *
+     * @return list<array{type:string, value:string}>|null
+     */
+    public static function tokens(string $src): ?array
+    {
+        try {
+            return (new self())->tokenize($src);
+        } catch (LinterError) {
+            return null;
+        }
+    }
+
     /** @return list<array{type:string, value:string}> */
     private function tokenize(string $src): array
     {

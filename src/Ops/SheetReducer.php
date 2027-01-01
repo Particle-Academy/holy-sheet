@@ -27,6 +27,11 @@ use HolySheet\Workbook\CellAddress;
  *
  * A sheet is only known by its name, so `rename_sheet` and `remove_sheet` do
  * change what names it: see {@see SheetReferences}.
+ *
+ * A formula's stored result goes when the ops changed something it depends on,
+ * unless they brought its new one: see {@see StoredResults}. That is decided
+ * once, after the whole list, because a diff may carry a result before the
+ * input it was computed from.
  */
 final class SheetReducer
 {
@@ -40,8 +45,50 @@ final class SheetReducer
      */
     public static function applyAll(array $schema, array $ops): array
     {
-        foreach ($ops as $op) {
-            $schema = self::apply($schema, $op);
+        return self::settled($schema, $ops)[0];
+    }
+
+    /**
+     * {@see applyAll()}, and which stored results it dropped.
+     *
+     * @internal used by {@see SheetDiff}
+     *
+     * @param  array<string,mixed>  $schema
+     * @param  list<array<string,mixed>>  $ops
+     * @return array{0:array<string,mixed>,1:list<array{0:int,1:string|null}>}  a sheet's index, and the address, or null for a cell of its `rows`
+     */
+    public static function settled(array $schema, array $ops): array
+    {
+        $results = new StoredResults($schema);
+
+        return $results->settle(self::replay($schema, $ops, $results));
+    }
+
+    /**
+     * The ops alone, every stored result left as it is.
+     *
+     * @internal used by {@see SheetDiff}
+     *
+     * @param  array<string,mixed>  $schema
+     * @param  list<array<string,mixed>>  $ops
+     * @return array<string,mixed>
+     */
+    public static function replay(array $schema, array $ops, ?StoredResults $results = null): array
+    {
+        $ops = array_values($ops);
+
+        for ($i = 0, $n = count($ops); $i < $n; $i = $end) {
+            $end = $i + 1;
+
+            // Consecutive writes to one sheet share one copy of its cells. A
+            // copy for each write made a long diff quadratic.
+            if (($ops[$i]['type'] ?? null) === 'set_cell') {
+                while ($end < $n && ($ops[$end]['type'] ?? null) === 'set_cell' && ($ops[$end]['sheet'] ?? null) === ($ops[$i]['sheet'] ?? null)) {
+                    $end++;
+                }
+            }
+
+            $schema = self::step($schema, $ops[$i], $results, array_slice($ops, $i, $end - $i));
         }
 
         return $schema;
@@ -54,6 +101,17 @@ final class SheetReducer
      */
     public static function apply(array $schema, array $op): array
     {
+        return self::applyAll($schema, [$op]);
+    }
+
+    /**
+     * @param  array<string,mixed>  $schema
+     * @param  array<string,mixed>  $op
+     * @param  list<array<string,mixed>>  $run  `$op` and the `set_cell`s on its sheet right after it
+     * @return array<string,mixed>
+     */
+    private static function step(array $schema, array $op, ?StoredResults $results, array $run): array
+    {
         $type = $op['type'] ?? null;
 
         // A string, compared strictly. `switch` compares loosely, and an op of
@@ -63,7 +121,12 @@ final class SheetReducer
         }
 
         if ($type === 'set_workbook') {
-            return is_array($op['data'] ?? null) ? $op['data'] : $schema;
+            if (! is_array($op['data'] ?? null)) {
+                return $schema;
+            }
+            $results?->start($op['data']);
+
+            return $op['data'];
         }
 
         if ($type === 'set_meta') {
@@ -86,7 +149,9 @@ final class SheetReducer
             if ($index === null) {
                 return $schema;
             }
-            array_splice($sheets, max(0, min(count($sheets), $index)), 0, [$op['sheet']]);
+            $index = max(0, min(count($sheets), $index));
+            array_splice($sheets, $index, 0, [$op['sheet']]);
+            $results?->added($index, $op['sheet']);
             $schema['sheets'] = $sheets;
 
             return $schema;
@@ -101,10 +166,9 @@ final class SheetReducer
         // Positions and counts are ints or digit strings. A present value that is
         // neither skips the op: `(int)` read junk as 0, which moved a sheet to the
         // front, inserted one there, or unfroze panes.
-        foreach (['index', 'toIndex', 'rows', 'cols', 'at', 'count'] as $field) {
-            if (array_key_exists($field, $op) && self::integer($op[$field]) === null) {
-                return $schema;
-            }
+        $run = array_values(array_filter($run, self::positioned(...)));
+        if ($run === []) {
+            return $schema;
         }
 
         switch ($type) {
@@ -112,10 +176,12 @@ final class SheetReducer
                 $schema = SheetReferences::retarget(['sheets' => $sheets] + $schema, $at, null);
                 $sheets = $schema['sheets'];
                 array_splice($sheets, $at, 1);
+                $results?->removed($at);
                 break;
 
             case 'rename_sheet':
                 $name = (string) ($op['name'] ?? $sheets[$at]['name']);
+                $sheets = $results?->renamed($sheets, $at, $name) ?? $sheets;
                 $schema = SheetReferences::retarget(['sheets' => $sheets] + $schema, $at, $name);
                 $sheets = $schema['sheets'];
                 $sheets[$at]['name'] = $name;
@@ -125,11 +191,13 @@ final class SheetReducer
                 [$moved] = array_splice($sheets, $at, 1);
                 $to = max(0, min(count($sheets), self::integer($op['toIndex'] ?? $at) ?? $at));
                 array_splice($sheets, $to, 0, [$moved]);
+                $results?->moved($at, $to);
                 break;
 
             case 'replace_sheet':
                 if (is_array($op['data'] ?? null)) {
                     $sheets[$at] = $op['data'];
+                    $results?->replaced($at, $op['data']);
                 }
                 break;
 
@@ -147,11 +215,14 @@ final class SheetReducer
                 break;
 
             case 'set_cell':
-                $sheets[$at] = self::setCell($sheets[$at], $op);
+                $sheets[$at] = self::setCells($sheets[$at], $run);
+                $results?->wrote($at, $run);
                 break;
 
             case 'set_range':
-                $sheets[$at] = self::setRange($sheets[$at], $op);
+                $writes = self::rangeWrites($op);
+                $sheets[$at] = self::setCells($sheets[$at], $writes);
+                $results?->wrote($at, $writes);
                 break;
 
             case 'clear_cell':
@@ -159,28 +230,38 @@ final class SheetReducer
                 break;
 
             case 'insert_rows':
-                $sheets[$at] = self::shiftRows($sheets[$at], self::integer($op['at'] ?? 0) ?? 0, max(0, self::integer($op['count'] ?? 0) ?? 0));
-                break;
-
             case 'delete_rows':
-                $sheets[$at] = self::shiftRows($sheets[$at], self::integer($op['at'] ?? 0) ?? 0, -max(0, self::integer($op['count'] ?? 0) ?? 0));
-                break;
-
             case 'insert_columns':
-                $sheets[$at] = self::shiftColumns($sheets[$at], self::integer($op['at'] ?? 0) ?? 0, max(0, self::integer($op['count'] ?? 0) ?? 0));
-                break;
-
             case 'delete_columns':
-                $sheets[$at] = self::shiftColumns($sheets[$at], self::integer($op['at'] ?? 0) ?? 0, -max(0, self::integer($op['count'] ?? 0) ?? 0));
+                $start = self::integer($op['at'] ?? 0) ?? 0;
+                $count = max(0, self::integer($op['count'] ?? 0) ?? 0);
+                $shift = static fn (array $sheet): array => str_ends_with($type, 'rows')
+                    ? self::shiftRows($sheet, $start, $type === 'insert_rows' ? $count : -$count)
+                    : self::shiftColumns($sheet, $start, $type === 'insert_columns' ? $count : -$count);
+                $sheets[$at] = $shift($sheets[$at]);
+                $results?->shifted($at, $shift);
                 break;
 
             default:
                 return $schema;
         }
 
+        $results?->touch();
         $schema['sheets'] = array_values($sheets);
 
         return $schema;
+    }
+
+    /** @param array<string,mixed> $op */
+    private static function positioned(array $op): bool
+    {
+        foreach (['index', 'toIndex', 'rows', 'cols', 'at', 'count'] as $field) {
+            if (array_key_exists($field, $op) && self::integer($op[$field]) === null) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** An int, or a string of digits; anything else is null. */
@@ -230,26 +311,45 @@ final class SheetReducer
      * - A null write to an absent cell, carrying nothing else, does nothing.
      *
      * @param  array<string,mixed>  $sheet
-     * @param  array<string,mixed>  $op
+     * @param  list<array<string,mixed>>  $writes
      * @return array<string,mixed>
      */
-    private static function setCell(array $sheet, array $op): array
+    private static function setCells(array $sheet, array $writes): array
+    {
+        $cells = is_array($sheet['cells'] ?? null) ? $sheet['cells'] : [];
+        $wrote = false;
+
+        foreach ($writes as $op) {
+            $wrote = self::writeCell($cells, $op) || $wrote;
+        }
+
+        if ($wrote) {
+            $sheet['cells'] = $cells;
+        }
+
+        return $sheet;
+    }
+
+    /**
+     * @param  array<string,mixed>  $cells
+     * @param  array<string,mixed>  $op
+     */
+    private static function writeCell(array &$cells, array $op): bool
     {
         // Trimmed as it is validated: `" a1 "` is A1, not a key of its own.
         $address = strtoupper(trim((string) ($op['address'] ?? '')));
 
         if (CellAddress::parse($address) === null) {
-            return $sheet;
+            return false;
         }
 
-        $cells = is_array($sheet['cells'] ?? null) ? $sheet['cells'] : [];
         $existing = $cells[$address] ?? null;
         $value = $op['value'] ?? null;
 
         $carries = static fn (string $key): bool => array_key_exists($key, $op) && $op[$key] !== null;
 
         if ($existing === null && $value === null && ! $carries('formula') && ! $carries('computedValue') && ! $carries('format') && ! $carries('comment')) {
-            return $sheet;
+            return false;
         }
 
         // `value` is optional in a CellData ({"formula": "SUM(A1:A3)"} is a whole
@@ -277,39 +377,35 @@ final class SheetReducer
         } else {
             $cells[$address] = $cell;
         }
-        $sheet['cells'] = $cells;
 
-        return $sheet;
+        return true;
     }
 
     /**
      * fancy-sheets' `set_range`: values row-major from `start`, each written as a
      * `set_cell` with no formula. `end` is accepted and, as there, not read.
      *
-     * @param  array<string,mixed>  $sheet
      * @param  array<string,mixed>  $op
-     * @return array<string,mixed>
+     * @return list<array<string,mixed>>
      */
-    private static function setRange(array $sheet, array $op): array
+    private static function rangeWrites(array $op): array
     {
         $start = CellAddress::parse((string) ($op['start'] ?? ''));
 
         if ($start === null || ! is_array($op['values'] ?? null)) {
-            return $sheet;
+            return [];
         }
 
         [$col0, $row0] = $start;
+        $writes = [];
 
         foreach (array_values($op['values']) as $r => $row) {
             foreach (array_values(is_array($row) ? $row : []) as $c => $value) {
-                $sheet = self::setCell($sheet, [
-                    'address' => CellAddress::letter($col0 + $c).($row0 + $r),
-                    'value' => $value,
-                ]);
+                $writes[] = ['address' => CellAddress::letter($col0 + $c).($row0 + $r), 'value' => $value];
             }
         }
 
-        return $sheet;
+        return $writes;
     }
 
     /**

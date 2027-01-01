@@ -31,6 +31,12 @@ use HolySheet\Workbook\CellAddress;
  * above a hundred others is one `insert_rows` plus the new row's cells, not a
  * hundred rewritten cells. One changed cell is one `set_cell`.
  *
+ * ## Stored results
+ *
+ * {@see SheetReducer} drops the stored result of a formula whose inputs changed.
+ * Where `$b` still has that result, the diff carries it, after everything else:
+ * a changed input is one `set_cell`, and one more for each such formula.
+ *
  * Granular ops apply to sheets in CELL form — the form `describe()` returns. A
  * sheet authored as columns/rows/theme/totals, on either side, is replaced whole
  * when it changes: those keys expand at write time into cells an op could not
@@ -60,12 +66,55 @@ final class SheetDiff
         }
 
         $ops = self::granular($a, $b);
+        $ops = [...$ops, ...self::resultOps($a, $b, $ops)];
 
         if (self::same(SheetReducer::applyAll($a, $ops), $b)) {
             return $ops;
         }
 
         return [['type' => 'set_workbook', 'data' => $b]];
+    }
+
+    /**
+     * The stored results `$b` keeps although `$ops` change what they depend on.
+     * {@see SheetReducer::applyAll()} drops those unless an op brings them.
+     *
+     * @param  array<string,mixed>  $a
+     * @param  array<string,mixed>  $b
+     * @param  list<array<string,mixed>>  $ops
+     * @return list<array<string,mixed>>
+     */
+    private static function resultOps(array $a, array $b, array $ops): array
+    {
+        $sheets = array_values(is_array($b['sheets'] ?? null) ? $b['sheets'] : []);
+        $dropped = [];
+
+        foreach (SheetReducer::settled($a, $ops)[1] as [$index, $address]) {
+            $dropped[$index][] = $address;
+        }
+        ksort($dropped);
+
+        $out = [];
+        foreach ($dropped as $index => $addresses) {
+            $sheet = $sheets[$index] ?? null;
+            $name = (string) ($sheet['name'] ?? '');
+
+            // A cell of `rows` has no address an op could write to.
+            if (in_array(null, $addresses, true)) {
+                $out[] = ['type' => 'replace_sheet', 'sheet' => $name, 'data' => $sheet];
+
+                continue;
+            }
+
+            foreach (self::rowMajor($addresses) as $address) {
+                $cell = $sheet['cells'][$address] ?? null;
+                if (is_array($cell)) {
+                    $out[] = self::setCellOp($name, $address, $cell, $cell);
+                }
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -189,13 +238,13 @@ final class SheetDiff
         }
 
         // Put the sheets in $b's order.
-        $state = SheetReducer::applyAll($a, $ops);
+        $state = SheetReducer::replay($a, $ops);
         foreach ($namesB as $index => $name) {
             $current = array_map(static fn (array $s): string => (string) ($s['name'] ?? ''), $state['sheets'] ?? []);
             if (($current[$index] ?? null) !== $name) {
                 $op = ['type' => 'move_sheet', 'sheet' => $name, 'toIndex' => $index];
                 $ops[] = $op;
-                $state = SheetReducer::apply($state, $op);
+                $state = SheetReducer::replay($state, [$op]);
             }
         }
 
@@ -235,7 +284,7 @@ final class SheetDiff
             $structural = self::structuralOps($name, $work, $target, $axis);
             foreach ($structural as $op) {
                 $ops[] = $op;
-                $work = self::applyToSheet($work, $op);
+                $work = self::applyToSheet($work, [$op]);
             }
         }
 
@@ -274,10 +323,7 @@ final class SheetDiff
 
         // Verified per sheet, so one sheet the granular ops cannot reproduce is
         // replaced without costing the rest of the workbook its small diff.
-        $result = $sheet;
-        foreach ($ops as $op) {
-            $result = self::applyToSheet($result, $op);
-        }
+        $result = self::applyToSheet($sheet, $ops);
 
         return self::same($result, $target) ? $ops : $replace;
     }
@@ -461,12 +507,12 @@ final class SheetDiff
 
     /**
      * @param  array<string,mixed>  $sheet
-     * @param  array<string,mixed>  $op
+     * @param  list<array<string,mixed>>  $ops
      * @return array<string,mixed>
      */
-    private static function applyToSheet(array $sheet, array $op): array
+    private static function applyToSheet(array $sheet, array $ops): array
     {
-        return SheetReducer::apply(['sheets' => [$sheet]], $op)['sheets'][0];
+        return SheetReducer::replay(['sheets' => [$sheet]], $ops)['sheets'][0];
     }
 
     /** @param array<string,mixed> $sheet */

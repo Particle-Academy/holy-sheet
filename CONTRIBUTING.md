@@ -121,6 +121,14 @@ CDATA holds an HTML page. `prologDeclaresDoctype()` reads only the prolog, and t
 parsed document's own `doctype` is what decides. `DoctypeRefusalTest` and
 `PartXmlTest` hold the cases.
 
+**Stored results are dropped once, after all the ops** (`src/Ops/StoredResults.php`). It compares the
+workbook before with the one after and follows the changes through `Dependents.php`.
+What one formula reads comes from `FormulaInputs.php`: a function that is not in its table
+counts as reading whatever changed, so add a function there only when its result
+depends on nothing but its arguments. `diff` appends the results `reduce` would
+drop. The three packages must drop the same ones: the cases are in
+`formula-result-cases.json`, one file with one content in each repo, pinned by hash.
+
 **What would keep the parser busy is counted by `src/Archive/TagLimit.php`, before the parse.** It is the
 same class in last-word and dark-slide: only the namespace, the imports and `refuse()` are ours, so a fix there is
 copied here line for line, and the other way. The cases all of them share are in

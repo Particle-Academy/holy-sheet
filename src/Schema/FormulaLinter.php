@@ -214,6 +214,11 @@ final class FormulaLinter
                 while ($i < $len && (ctype_digit($src[$i]) || $src[$i] === '.')) {
                     $i++;
                 }
+                if (preg_match('/^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/D', substr($src, $start, $i - $start)) === 1
+                    && preg_match('/\G[eE][+-]?[0-9]+/', $src, $exponent, 0, $i) === 1
+                    && is_finite((float) (substr($src, $start, $i - $start).$exponent[0]))) {
+                    $i += strlen($exponent[0]);
+                }
                 $tokens[] = ['type' => 'NUMBER', 'value' => substr($src, $start, $i - $start)];
                 continue;
             }
@@ -267,12 +272,18 @@ final class FormulaLinter
             }
             // Identifier (cell ref, function name, sheet name)
             // Allow $ for absolute refs ($A$1)
-            if (ctype_alpha($ch) || $ch === '_' || $ch === '$') {
+            if (ctype_alpha($ch) || $ch === '_' || $ch === '$' || ord($ch) >= 128) {
                 $start = $i;
-                while ($i < $len && (ctype_alnum($src[$i]) || $src[$i] === '_' || $src[$i] === '$' || $src[$i] === '.')) {
+                while ($i < $len && (ctype_alnum($src[$i]) || $src[$i] === '_' || $src[$i] === '$' || $src[$i] === '.' || ord($src[$i]) >= 128)) {
                     $i++;
                 }
-                $tokens[] = ['type' => 'IDENT', 'value' => substr($src, $start, $i - $start)];
+                $value = substr($src, $start, $i - $start);
+                $unicode = preg_match('/[^\x00-\x7f]/', $value) === 1;
+                if ($unicode && ($i >= $len || $src[$i] !== '!'
+                    || preg_match('/^[A-Za-z_\p{L}][A-Za-z0-9_.$\p{L}\p{N}\p{M}]*$/uD', $value) !== 1)) {
+                    throw LinterError::syntax('unexpected non-ASCII character outside a text literal');
+                }
+                $tokens[] = ['type' => $unicode ? 'SHEET' : 'IDENT', 'value' => $value];
                 continue;
             }
             // #REF!A1, a reference whose sheet was removed. Read as a sheet that

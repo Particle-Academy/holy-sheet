@@ -4,6 +4,18 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+### Fixed
+
+- Row and column edits now keep hidden rows/columns, row heights, chart anchors
+  and data-validation targets in position. Deleted validation targets remove
+  their rules; charts remain, including when their anchors are deleted.
+  **Consumer action:** remove manual repositioning for these fields. Continue
+  supplying changes to formulas and referring ranges explicitly.
+- Valid formulas using unquoted Unicode sheet names or finite scientific
+  constants no longer report a syntax error. **Consumer action:** none.
+- Numeric-only cell keys no longer make the writer throw a TypeError; they
+  are ignored, matching the ports. **Consumer action:** none.
+
 ## [2.20.1] - 2027-01-01
 
 ### Fixed

@@ -246,7 +246,9 @@ Python linters are line-by-line ports of this class.
   tests in each suite. They contain em dashes (`Division by zero — ...`) and
   the doubled quote `"a""b"`; a hyphen or an edited sentence is a parity
   failure.
-- **The tokenizer is byte-wise with ASCII `ctype_*` classes.** A no-break space,
+- **Expression syntax uses ASCII `ctype_*` classes, except sheet qualifiers.**
+  Unquoted sheet qualifiers also accept Unicode letters, numbers and combining
+  marks; this does not add Unicode named expressions. A no-break space,
   `é` or `²` outside a text literal is a syntax error. The ports narrowed their
   Unicode-aware character tests to match; keep this side ASCII.
 - **Text comparison is `strcmp` on `mb_strtolower`**, i.e. code-point order.

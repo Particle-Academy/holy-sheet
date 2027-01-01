@@ -109,7 +109,7 @@ final class Sheet
     {
         $rows = [];
         foreach ($this->cells as $address => $cell) {
-            preg_match('/^([A-Z]+)(\d+)$/', $address, $m);
+            preg_match('/^([A-Z]+)(\d+)$/', (string) $address, $m);
             if (!$m) continue;
             $rows[(int) $m[2]][$m[1]] = $cell;
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace HolySheet\Ops;
 
 use HolySheet\Workbook\CellAddress;
+use HolySheet\Workbook\ChartRange;
 
 /**
  * Apply {@see SheetOpSchema} ops to a Holy Sheet schema, returning a new schema.
@@ -21,9 +22,11 @@ use HolySheet\Workbook\CellAddress;
  * panes, meta) and the cell parts it does not carry (`computedValue`, `format`,
  * `comment`).
  *
- * The row and column ops move cells, merged regions and column widths. They do
- * not rewrite formula text: a formula that should follow an inserted row is a
- * change to that cell, and a diff records it as one.
+ * The row and column ops move cells (comments included), merged regions,
+ * column widths, hidden indexes, row heights, explicit chart anchors and data
+ * validation targets. They leave frozen panes and unknown fields unchanged.
+ * They do not rewrite referring fields: formulas, chart sources, validation
+ * sources, defined names and table refs. An app supplies those changes itself.
  *
  * A sheet is only known by its name, so `rename_sheet` and `remove_sheet` do
  * change what names it: see {@see SheetReferences}.
@@ -431,7 +434,7 @@ final class SheetReducer
             return [$col, $row + $delta];
         });
 
-        return self::remapMerges($sheet, 'row', $at, $delta);
+        return self::remapMerges(self::remapPositions($sheet, 'row', $at, $delta), 'row', $at, $delta);
     }
 
     /**
@@ -477,7 +480,7 @@ final class SheetReducer
             $sheet = self::setOrUnset($sheet, 'columnWidths', $widths, []);
         }
 
-        return self::remapMerges($sheet, 'col', $at, $delta);
+        return self::remapMerges(self::remapPositions($sheet, 'col', $at, $delta), 'col', $at, $delta);
     }
 
     /**
@@ -535,6 +538,105 @@ final class SheetReducer
         }
 
         $sheet['cells'] = $cells;
+
+        return $sheet;
+    }
+
+    /** A positioned item disappears when its line is deleted. */
+    private static function shiftedIndex(int $number, int $at, int $delta): ?int
+    {
+        if ($number < $at) {
+            return $number;
+        }
+
+        return $delta < 0 && $number < $at - $delta ? null : $number + $delta;
+    }
+
+    /** Move positions only. Sources are deliberately not rewritten here. */
+    private static function remapPositions(array $sheet, string $axis, int $at, int $delta): array
+    {
+        $hidden = $axis === 'row' ? 'hiddenRows' : 'hiddenColumns';
+        $base = $axis === 'row' ? 0 : 1;
+        if (is_array($sheet[$hidden] ?? null) && array_is_list($sheet[$hidden])) {
+            $indexes = [];
+            foreach ($sheet[$hidden] as $index) {
+                if (! is_int($index)) {
+                    $indexes[] = $index;
+                } elseif (($to = self::shiftedIndex($index + $base, $at, $delta)) !== null) {
+                    $indexes[] = $to - $base;
+                }
+            }
+            $sheet = self::setOrUnset($sheet, $hidden, $indexes, []);
+        }
+        if ($axis === 'row' && is_array($sheet['rowHeights'] ?? null)) {
+            $heights = [];
+            foreach ($sheet['rowHeights'] as $index => $height) {
+                if (! is_int($index) && ! ctype_digit((string) $index)) {
+                    $heights[$index] = $height;
+                } elseif (($to = self::shiftedIndex((int) $index, $at, $delta)) !== null) {
+                    $heights[$to] = $height;
+                }
+            }
+            ksort($heights);
+            $sheet = self::setOrUnset($sheet, 'rowHeights', $heights, []);
+        }
+        if (is_array($sheet['charts'] ?? null)) {
+            foreach ($sheet['charts'] as $i => $chart) {
+                $position = is_array($chart) ? ($chart['position'] ?? null) : null;
+                if (! is_array($position) || ! is_string($position['from'] ?? null) || ! is_string($position['to'] ?? null)) {
+                    continue;
+                }
+                $from = CellAddress::parse($position['from']);
+                $to = CellAddress::parse($position['to']);
+                if ($from === null || $to === null || $from[0] >= $to[0] || $from[1] >= $to[1]) {
+                    continue;
+                }
+                $a = $axis === 'row' ? $from[1] : $from[0] + 1;
+                $b = $axis === 'row' ? $to[1] : $to[0] + 1;
+                $whole = $delta < 0 && $a >= $at && $a < $at - $delta && $b >= $at && $b < $at - $delta;
+                if ($whole) {
+                    $limit = $axis === 'row' ? 1048576 : 16384;
+                    $span = min($b - $a, $limit - 1);
+                    $a = max(1, min($at, $limit - $span));
+                    $b = $a + $span;
+                } else {
+                    // Anchors are rectangle corners, not inclusive cell ranges.
+                    $a = self::shiftedIndex($a, $at, $delta) ?? $at;
+                    $b = max($a + 1, self::shiftedIndex($b, $at, $delta) ?? $at);
+                }
+                if ($axis === 'row') {
+                    $from[1] = $a;
+                    $to[1] = $b;
+                } else {
+                    $from[0] = $a - 1;
+                    $to[0] = $b - 1;
+                }
+                $sheet['charts'][$i]['position']['from'] = CellAddress::letter($from[0]).$from[1];
+                $sheet['charts'][$i]['position']['to'] = CellAddress::letter($to[0]).$to[1];
+            }
+        }
+        if (is_array($sheet['dataValidations'] ?? null) && array_is_list($sheet['dataValidations'])) {
+            $rules = [];
+            foreach ($sheet['dataValidations'] as $rule) {
+                $ref = is_array($rule) ? ($rule['range'] ?? null) : null;
+                $range = is_string($ref) && ! str_contains($ref, '!') ? ChartRange::parse($ref, '') : null;
+                if ($range === null) {
+                    $rules[] = $rule;
+                    continue;
+                }
+                $span = $axis === 'row'
+                    ? self::shiftSpan($range->r1, $range->r2, $at, $delta)
+                    : self::shiftSpan($range->c1 + 1, $range->c2 + 1, $at, $delta);
+                if ($span === null) {
+                    continue;
+                }
+                $from = CellAddress::letter($axis === 'col' ? $span[0] - 1 : $range->c1).($axis === 'row' ? $span[0] : $range->r1);
+                $to = CellAddress::letter($axis === 'col' ? $span[1] - 1 : $range->c2).($axis === 'row' ? $span[1] : $range->r2);
+                $rule['range'] = $from === $to ? $from : $from.':'.$to;
+                $rules[] = $rule;
+            }
+            $sheet = self::setOrUnset($sheet, 'dataValidations', $rules, []);
+        }
 
         return $sheet;
     }

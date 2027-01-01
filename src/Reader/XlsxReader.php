@@ -197,6 +197,7 @@ final class XlsxReader
 
         // A read narrowed to one sheet is not the workbook, so it names no active sheet.
         $active = $only === null && $sheets !== [] ? self::activeSheet($activeTab, $positions, $position) : null;
+        $active = WorkbookSchema::visibleActiveSheet($sheets, $active);
 
         $defined = [];
         foreach ($nameList as $i => $name) {

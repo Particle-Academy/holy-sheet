@@ -160,7 +160,8 @@ final class OdsReader
 
         $meta = $read('meta.xml');
 
-        return new Workbook($sheets, is_string($meta) ? self::readMeta($meta) : [], $sourceKind, activeSheet: $active);
+        return new Workbook($sheets, is_string($meta) ? self::readMeta($meta) : [], $sourceKind,
+            activeSheet: WorkbookSchema::visibleActiveSheet($sheets, $active));
     }
 
     private function readSheet(SimpleXMLElement $table, OdsStyles $styles): Sheet

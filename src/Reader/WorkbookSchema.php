@@ -25,6 +25,20 @@ use HolySheet\Workbook\Workbook;
  */
 final class WorkbookSchema
 {
+    /** A file's hidden active tab falls back to the first visible sheet on read. */
+    public static function visibleActiveSheet(array $sheets, ?int $active): ?int
+    {
+        if ($active === null || !isset($sheets[$active]) || $sheets[$active]->state === 'visible') {
+            return $active;
+        }
+        foreach ($sheets as $i => $sheet) {
+            if ($sheet->state === 'visible') {
+                return $i;
+            }
+        }
+        return $active;
+    }
+
     /** @return array<string,mixed> */
     public static function fromWorkbook(Workbook $workbook): array
     {

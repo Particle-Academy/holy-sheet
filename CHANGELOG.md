@@ -6,6 +6,12 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ### Fixed
 
+- The input tool schema now keeps existing sheet visibility fields returned
+  by `read()`, with the validator's limits. **Consumer action:** preserve those
+  fields while editing; add them only when the user asks to hide content.
+- Readers now choose the first visible sheet when a file selects a hidden tab,
+  so a read can be written back. App-supplied hidden active sheets still refuse.
+  **Consumer action:** none.
 - Row and column edits now keep hidden rows/columns, row heights, chart anchors
   and data-validation targets in position. Deleted validation targets remove
   their rules; charts remain, including when their anchors are deleted.

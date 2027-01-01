@@ -27,7 +27,7 @@ use HolySheet\Schema\DumpOptions;
  */
 final class HolySheet
 {
-    public const VERSION = '2.20.0';
+    public const VERSION = '2.20.1';
 
     /** @var array<string,int> */
     private readonly array $limits;

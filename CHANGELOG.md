@@ -4,6 +4,8 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+## [2.20.2] - 2027-01-01
+
 ### Security
 
 - A small crafted spreadsheet could use far more memory than its size. Reads

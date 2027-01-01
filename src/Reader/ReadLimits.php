@@ -21,12 +21,14 @@ use HolySheet\Workbook\CellAddress;
  *
  * - `maxRows`, `maxColumns`: per sheet, the highest row and column it uses (a
  *   cell, or a `<row>` / `<col>` element). Default: Excel's own sheet limits.
- * - `maxCells`: the whole workbook, counted sheet by sheet.
+ * - `maxCells`: the whole workbook: data cells, materialized XLSX column widths
+ *   and hidden-column indexes, counted before each list is built.
  * - `maxSharedStrings`: entries in xl/sharedStrings.xml.
  * - `maxDataValidations`: the whole workbook, every range a data validation covers.
  * - `maxRepeatedCells`: the whole workbook, the cells a file repeats instead of
  *   storing: ODS repeat counts, and a sheet part a second `<sheet>` names too.
- *   Hidden row/column indexes and materialized column widths use this budget too.
+ *   ODS hidden repeats cost n-1 after clamping. Reused XLSX parts also charge
+ *   retained hidden-row and row-height copies; stored first uses are free.
  *   Cell copies count toward `maxCells` as well. A stored cell costs its writer bytes,
  *   so the byte limits bound it; a repeated one costs nothing.
  * - `maxRepeatedTextBytes`: the whole workbook, the bytes (UTF-8) of text cells
@@ -281,14 +283,14 @@ final class ReadLimits
         self::check('maxMergedRegions', $this->limits['maxMergedRegions'], $this->merges);
     }
 
-    /** Cells about to be built that the file does not store one by one; `sheet()` counts them too. */
+    /** Additional copies; data-cell copies also pass through sheet(), row-metadata copies do not. */
     public function repeatedCells(int $count): void
     {
         $this->repeatedCells += $count;
         self::check('maxRepeatedCells', $this->limits['maxRepeatedCells'], $this->repeatedCells);
     }
 
-    /** Count the union of inclusive index ranges before materializing metadata. */
+    /** Count materialized column records against maxCells, once per index in a list. */
     public function expandedIndexes(array $ranges): void
     {
         sort($ranges);
@@ -297,10 +299,22 @@ final class ReadLimits
             $first = $next === null ? $range[0] : max($range[0], $next);
             $last = $range[1];
             if ($first > $last) continue;
-            $left = $this->limits['maxRepeatedCells'] - $this->repeatedCells;
+            $left = $this->limits['maxCells'] - $this->cells;
             // Saturate at the first excess without overflowing on a file's range.
-            $this->repeatedCells(min($last - $first, $left) + 1);
+            $this->cells += min($last - $first, $left) + 1;
+            self::check('maxCells', $this->limits['maxCells'], $this->cells);
             $next = $last + 1;
+        }
+    }
+
+    /** ODS ranges are disjoint; the stored occurrence is free, additional copies are not. */
+    public function repeatedIndexes(array $ranges): void
+    {
+        foreach ($ranges as [$first, $last]) {
+            if ($last <= $first) continue;
+            $copies = $last - $first;
+            $left = $this->limits['maxRepeatedCells'] - $this->repeatedCells;
+            $this->repeatedCells($copies > $left ? $left + 1 : $copies);
         }
     }
 

@@ -66,7 +66,7 @@ final class WorksheetParser
             columnWidths: $columnWidths,
             frozenRows: $frozenRows,
             frozenCols: $frozenCols,
-            rowHeights: self::parseRowHeights($xml),
+            rowHeights: self::parseRowHeights($xml, $metadataLimits, $again),
             print: self::parsePrint($xml),
         );
 
@@ -76,14 +76,14 @@ final class WorksheetParser
         [$maxRow, $maxCol] = $sheet->extent();
 
         return $sheet->with([
-            'hiddenRows' => self::parseHiddenRows($xml, $maxRow, $metadataLimits),
+            'hiddenRows' => self::parseHiddenRows($xml, $maxRow, $metadataLimits, $again),
             'hiddenColumns' => self::parseHiddenColumns($xml, $maxCol, $metadataLimits),
             'dataValidations' => DataValidationsParser::parse($xml, $name, $sheetNames ?: [$name], $definedNames, $date1904, $limits, $workbookNames),
         ]);
     }
 
     /** @return list<int>  1-based, ascending */
-    private static function parseHiddenRows(SimpleXMLElement $xml, int $maxRow, ReadLimits $limits): array
+    private static function parseHiddenRows(SimpleXMLElement $xml, int $maxRow, ReadLimits $limits, bool $again): array
     {
         $out = [];
         if (!isset($xml->sheetData) || !$xml->sheetData->row) {
@@ -92,7 +92,7 @@ final class WorksheetParser
         foreach ($xml->sheetData->row as $row) {
             $r = (int) $row['r'];
             if ($r > 0 && $r <= $maxRow && in_array((string) $row['hidden'], ['1', 'true'], true)) {
-                if (!isset($out[$r])) $limits->repeatedCells(1);
+                if ($again && !isset($out[$r])) $limits->repeatedCells(1);
                 $out[$r] = $r;
             }
         }
@@ -139,7 +139,7 @@ final class WorksheetParser
      *
      * @return array<int,float>
      */
-    private static function parseRowHeights(SimpleXMLElement $xml): array
+    private static function parseRowHeights(SimpleXMLElement $xml, ReadLimits $limits, bool $again): array
     {
         $out = [];
         if (!isset($xml->sheetData) || !$xml->sheetData->row) {
@@ -149,6 +149,7 @@ final class WorksheetParser
             $r = (int) $row['r'];
             $custom = (string) $row['customHeight'];
             if ($r > 0 && isset($row['ht']) && ($custom === '1' || $custom === 'true')) {
+                if ($again && !isset($out[$r])) $limits->repeatedCells(1);
                 $out[$r] = round(((float) $row['ht']) / 0.75, 2);
             }
         }

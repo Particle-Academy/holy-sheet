@@ -203,7 +203,7 @@ final class OdsReader
             $last = min($last, $max);
             if ($first <= $last) $clamped[] = [$first, $last];
         }
-        $this->limits?->expandedIndexes($clamped);
+        $this->limits?->repeatedIndexes($clamped);
         $out = [];
         foreach ($clamped as [$first, $last]) {
             for ($i = $first; $i <= $last; $i++) {

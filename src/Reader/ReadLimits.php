@@ -26,7 +26,8 @@ use HolySheet\Workbook\CellAddress;
  * - `maxDataValidations`: the whole workbook, every range a data validation covers.
  * - `maxRepeatedCells`: the whole workbook, the cells a file repeats instead of
  *   storing: ODS repeat counts, and a sheet part a second `<sheet>` names too.
- *   They count toward `maxCells` as well. A stored cell costs its writer bytes,
+ *   Hidden row/column indexes and materialized column widths use this budget too.
+ *   Cell copies count toward `maxCells` as well. A stored cell costs its writer bytes,
  *   so the byte limits bound it; a repeated one costs nothing.
  * - `maxRepeatedTextBytes`: the whole workbook, the bytes (UTF-8) of text cells
  *   share or repeat, once for every cell that has it: shared strings, the text
@@ -285,6 +286,22 @@ final class ReadLimits
     {
         $this->repeatedCells += $count;
         self::check('maxRepeatedCells', $this->limits['maxRepeatedCells'], $this->repeatedCells);
+    }
+
+    /** Count the union of inclusive index ranges before materializing metadata. */
+    public function expandedIndexes(array $ranges): void
+    {
+        sort($ranges);
+        $next = null;
+        foreach ($ranges as $range) {
+            $first = $next === null ? $range[0] : max($range[0], $next);
+            $last = $range[1];
+            if ($first > $last) continue;
+            $left = $this->limits['maxRepeatedCells'] - $this->repeatedCells;
+            // Saturate at the first excess without overflowing on a file's range.
+            $this->repeatedCells(min($last - $first, $left) + 1);
+            $next = $last + 1;
+        }
     }
 
     /** Bytes of text (UTF-8) one more use of a shared or repeated text comes to, before it is made. */

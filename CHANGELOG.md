@@ -4,6 +4,13 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+### Security
+
+- A small crafted spreadsheet could use far more memory than its size. Reads
+  now enforce the configured budget for metadata as well as repeated cells.
+  **Consumer action:** upgrade if you read files from others. Raise a limit
+  only when the application deliberately needs a larger read budget.
+
 ### Fixed
 
 - The input tool schema now keeps existing sheet visibility fields returned

@@ -55,7 +55,8 @@ final class WorksheetParser
             $cells = self::parseCells($xml, $stylesIndex, $comments, $sharedStrings, $limits);
         }
         $merges = self::parseMerges($xml);
-        $columnWidths = self::parseColumnWidths($xml);
+        $metadataLimits = $limits ?? ReadLimits::from();
+        $columnWidths = self::parseColumnWidths($xml, $metadataLimits);
         [$frozenRows, $frozenCols] = self::parseFrozen($xml);
 
         $sheet = new Sheet(
@@ -75,14 +76,14 @@ final class WorksheetParser
         [$maxRow, $maxCol] = $sheet->extent();
 
         return $sheet->with([
-            'hiddenRows' => self::parseHiddenRows($xml, $maxRow),
-            'hiddenColumns' => self::parseHiddenColumns($xml, $maxCol),
+            'hiddenRows' => self::parseHiddenRows($xml, $maxRow, $metadataLimits),
+            'hiddenColumns' => self::parseHiddenColumns($xml, $maxCol, $metadataLimits),
             'dataValidations' => DataValidationsParser::parse($xml, $name, $sheetNames ?: [$name], $definedNames, $date1904, $limits, $workbookNames),
         ]);
     }
 
     /** @return list<int>  1-based, ascending */
-    private static function parseHiddenRows(SimpleXMLElement $xml, int $maxRow): array
+    private static function parseHiddenRows(SimpleXMLElement $xml, int $maxRow, ReadLimits $limits): array
     {
         $out = [];
         if (!isset($xml->sheetData) || !$xml->sheetData->row) {
@@ -91,6 +92,7 @@ final class WorksheetParser
         foreach ($xml->sheetData->row as $row) {
             $r = (int) $row['r'];
             if ($r > 0 && $r <= $maxRow && in_array((string) $row['hidden'], ['1', 'true'], true)) {
+                if (!isset($out[$r])) $limits->repeatedCells(1);
                 $out[$r] = $r;
             }
         }
@@ -100,7 +102,7 @@ final class WorksheetParser
     }
 
     /** @return list<int>  0-based, ascending */
-    private static function parseHiddenColumns(SimpleXMLElement $xml, int $maxCol): array
+    private static function parseHiddenColumns(SimpleXMLElement $xml, int $maxCol, ReadLimits $limits): array
     {
         $ranges = [];
         if (!isset($xml->cols) || !$xml->cols->col) {
@@ -117,6 +119,7 @@ final class WorksheetParser
 
         // Each column once, however many definitions cover it.
         sort($ranges);
+        $limits->expandedIndexes($ranges);
         $out = [];
         $next = 1;
         foreach ($ranges as [$min, $max]) {
@@ -305,7 +308,7 @@ final class WorksheetParser
     }
 
     /** @return array<int,float>  0-based column index → pixels */
-    private static function parseColumnWidths(SimpleXMLElement $xml): array
+    private static function parseColumnWidths(SimpleXMLElement $xml, ReadLimits $limits): array
     {
         $given = [];
         if (isset($xml->cols) && $xml->cols->col) {
@@ -319,6 +322,8 @@ final class WorksheetParser
                 if ($min <= $max) $given[] = [$min, $max, round($px)];
             }
         }
+
+        $limits->expandedIndexes($given);
 
         // Definitions may cover the same columns, and the last one counts. Each
         // column is still written once: a first pass puts the columns in the

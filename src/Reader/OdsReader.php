@@ -186,8 +186,8 @@ final class OdsReader
         [$maxRow, $maxCol] = $sheet->extent();
 
         return $sheet->with([
-            'hiddenRows' => self::expandRanges($state['hiddenRows'], 1, $maxRow),
-            'hiddenColumns' => self::expandRanges($hiddenColumnRanges, 0, $maxCol),
+            'hiddenRows' => $this->expandRanges($state['hiddenRows'], 1, $maxRow),
+            'hiddenColumns' => $this->expandRanges($hiddenColumnRanges, 0, $maxCol),
         ]);
     }
 
@@ -195,11 +195,18 @@ final class OdsReader
      * @param  list<array{0:int,1:int}>  $ranges  inclusive
      * @return list<int>
      */
-    private static function expandRanges(array $ranges, int $min, int $max): array
+    private function expandRanges(array $ranges, int $min, int $max): array
     {
-        $out = [];
+        $clamped = [];
         foreach ($ranges as [$first, $last]) {
-            for ($i = max($first, $min); $i <= min($last, $max); $i++) {
+            $first = max($first, $min);
+            $last = min($last, $max);
+            if ($first <= $last) $clamped[] = [$first, $last];
+        }
+        $this->limits?->expandedIndexes($clamped);
+        $out = [];
+        foreach ($clamped as [$first, $last]) {
+            for ($i = $first; $i <= $last; $i++) {
                 $out[$i] = $i;
             }
         }
@@ -242,10 +249,9 @@ final class OdsReader
     }
 
     /**
-     * Column default cell styles, one for each column up to the sheet's edge, so
-     * a cell finds its own in one step however many column elements there are.
+     * Column default cell styles stay as disjoint runs, without expanding padding.
      *
-     * @param  array<int,string>  $columns
+     * @param  list<array{int,int,string}>  $columns
      */
     private static function collectColumns(SimpleXMLElement $container, array &$columns, int &$next, array &$hidden = []): void
     {
@@ -255,9 +261,7 @@ final class OdsReader
                 $repeat = max(1, (int) (string) ($attrs['number-columns-repeated'] ?? '1'));
                 $style = (string) ($attrs['default-cell-style-name'] ?? '');
                 if ($style !== '') {
-                    for ($i = $next; $i < min($next + $repeat, self::MAX_COLUMNS); $i++) {
-                        $columns[$i] = $style;
-                    }
+                    $columns[] = [$next, min($next + $repeat, self::MAX_COLUMNS) - 1, $style];
                 }
                 if (self::isHiddenVisibility($el)) {
                     $hidden[] = [$next, $next + $repeat - 1];
@@ -270,8 +274,23 @@ final class OdsReader
         }
     }
 
+    /** Find the style of a column without materializing its repeated range. */
+    private static function columnStyle(array $columns, int $column): ?string
+    {
+        $low = 0;
+        $high = count($columns) - 1;
+        while ($low <= $high) {
+            $mid = intdiv($low + $high, 2);
+            [$first, $last, $style] = $columns[$mid];
+            if ($column < $first) $high = $mid - 1;
+            elseif ($column > $last) $low = $mid + 1;
+            else return $style;
+        }
+        return null;
+    }
+
     /**
-     * @param  array<int,string>  $columns
+     * @param  list<array{int,int,string}>  $columns
      * @param  array{row:int,cells:array<string,Cell>,merges:list<MergedRegion>}  $state
      */
     private function walkRows(SimpleXMLElement $container, OdsStyles $styles, array $columns, array &$state): void
@@ -288,7 +307,7 @@ final class OdsReader
     }
 
     /**
-     * @param  array<int,string>  $columns
+     * @param  list<array{int,int,string}>  $columns
      * @param  array{row:int,cells:array<string,Cell>,merges:list<MergedRegion>}  $state
      */
     private function readRow(SimpleXMLElement $row, OdsStyles $styles, array $columns, array &$state): void
@@ -361,7 +380,7 @@ final class OdsReader
                 $until = $span === [1, 1] ? null : CellAddress::letter(min($col + $span[0], self::MAX_COLUMNS) - 1);
                 $format = $value = null;
                 if ($read !== null) {
-                    $styleName = $style !== '' ? $style : ($rowStyle !== '' ? $rowStyle : ($columns[$col] ?? 'Default'));
+                    $styleName = $style !== '' ? $style : ($rowStyle !== '' ? $rowStyle : (self::columnStyle($columns, $col) ?? 'Default'));
                     $format = $styles->cellFormat($styleName, $read['type'], $read['currency'], $read['dateHasTime']);
                     $value = $read['value'];
                     if ($read['seconds'] !== null) {

@@ -16,9 +16,6 @@ final class Csv
 {
     private const LEADS = ['=', '+', '-', '@', "\t", "\r", "\n"];
 
-    /** Same invisible characters as Guard::INVISIBLE, plus controls and spaces. */
-    private const FORMULA_PREFIX = '/\A([\x00-\x20\x7F\x{00A0}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{FEFF}\x{180E}\x{061C}\x{E0000}-\x{E007F}]*)([=+@-])/u';
-
     /**
      * `toCsv(table, options?)`; options `{escapeFormulas?: bool = true, display?: bool = false}`.
      *
@@ -85,12 +82,63 @@ final class Csv
         if (\in_array($text[0], self::LEADS, true)) {
             return true;
         }
-        if (preg_match(self::FORMULA_PREFIX, $text, $matches) !== 1) {
+        $space = false;
+        $length = strlen($text);
+        $at = 0;
+        while ($at < $length) {
+            $byte = ord($text[$at]);
+            if ($byte < 32 || $byte === 127) {
+                $at++;
+                continue;
+            }
+            if ($byte === 32 || ($byte === 0xC2 && $at + 1 < $length && $text[$at + 1] === "\xA0")) {
+                $space = true;
+                $at += $byte === 32 ? 1 : 2;
+                continue;
+            }
+            $width = self::invisibleWidth($text, $at, $length);
+            if ($width === 0) {
+                break;
+            }
+            $at += $width;
+        }
+        if ($at === $length) {
             return false;
         }
 
-        // Spaces keep signed prose literal; only the decision ignores a prefix.
-        return $matches[2] === '=' || $matches[2] === '@'
-            || (! str_contains($matches[1], ' ') && ! str_contains($matches[1], "\u{00A0}"));
+        // Inspect only this prefix: arbitrary bytes later in a CSV cell are kept.
+        return $text[$at] === '=' || $text[$at] === '@'
+            || (! $space && ($text[$at] === '+' || $text[$at] === '-'));
+    }
+
+    /** The known UTF-8 sequences in Guard::INVISIBLE; an invalid sequence is visible. */
+    private static function invisibleWidth(string $text, int $at, int $length): int
+    {
+        if ($at + 1 >= $length) {
+            return 0;
+        }
+        $first = ord($text[$at]);
+        $second = ord($text[$at + 1]);
+        if ($first === 0xD8 && $second === 0x9C) {
+            return 2; // U+061C
+        }
+        if ($at + 2 >= $length) {
+            return 0;
+        }
+        $third = ord($text[$at + 2]);
+        if (($first === 0xE2 && $second === 0x80 && (($third >= 0x8B && $third <= 0x8F) || ($third >= 0xAA && $third <= 0xAE)))
+            || ($first === 0xE2 && $second === 0x81 && (($third >= 0xA0 && $third <= 0xA4) || ($third >= 0xA6 && $third <= 0xA9)))
+            || ($first === 0xEF && $second === 0xBB && $third === 0xBF)
+            || ($first === 0xE1 && $second === 0xA0 && $third === 0x8E)) {
+            return 3;
+        }
+        if ($first === 0xF3 && $second === 0xA0 && ($third === 0x80 || $third === 0x81) && $at + 3 < $length) {
+            $fourth = ord($text[$at + 3]);
+            if ($fourth >= 0x80 && $fourth <= 0xBF) {
+                return 4; // U+E0000..U+E007F
+            }
+        }
+
+        return 0;
     }
 }

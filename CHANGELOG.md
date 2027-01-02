@@ -11,6 +11,10 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 - Text cleaning still removes invisible characters if the pattern engine fails.
 - The CSV formula guard now also covers cells that start with invisible or control characters.
 
+### Fixed
+
+- Files whose writer streams its output (small ZIP64 archives) open again.
+
 ## [2.20.2] - 2027-01-01
 
 ### Security

@@ -229,6 +229,9 @@ messages.
 
 ## Large workbooks
 
+Small ZIP64 archives from streaming writers are supported. The same configurable
+archive limits apply to their actual sizes; inconsistent metadata is refused.
+
 Every limit a read enforces is a setting (2.14+). The defaults are safe for
 reading uploads; raise them deliberately for big files you trust, because the
 real cost of a read is memory.

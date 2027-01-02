@@ -4,6 +4,12 @@ All notable changes to `particle-academy/holy-sheet` will be documented in this 
 
 ## [Unreleased]
 
+## [2.20.3] - 2027-01-02
+
+### Security
+
+- The CSV formula guard now also covers cells that start with invisible or control characters.
+
 ## [2.20.2] - 2027-01-01
 
 ### Security

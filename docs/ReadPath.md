@@ -162,7 +162,7 @@ $tool = Agent::exportToolDefinition($policy);   // target enum: ONLY the enabled
 
 | Target | What |
 |---|---|
-| `csv` | One table, RFC 4180, CRLF records, values (not display strings, unless the agent passes `display: true`). A field beginning `=`, `+`, `-`, `@`, TAB or CR is prefixed `'` (`csv-escaped`); only the host turns that off, with `['csv' => ['escapeFormulas' => false]]`. With no selector and more than one visible sheet it is refused (`export_refused`, cause `selector_invalid`) rather than silently keeping one. |
+| `csv` | One table, RFC 4180, CRLF records, values (not display strings, unless the agent passes `display: true`). A field beginning `=`, `+`, `-`, `@`, TAB, CR or LF is prefixed `'` (`csv-escaped`); only the host turns that off, with `['csv' => ['escapeFormulas' => false]]`. With no selector and more than one visible sheet it is refused (`export_refused`, cause `selector_invalid`) rather than silently keeping one. |
 | `markdown` | GFM tables; every inline marker in cell text is backslash-escaped, so text cannot become a link, an image or HTML. |
 | `xlsx` | From an ods (or an xlsx template): a real conversion that keeps hidden sheets, rows and columns hidden. An xlsx document comes back byte for byte. |
 | `pdf`, `docx` | Need fine-print / last-word; not bridged in this release, so `export_unavailable` (with `missing`) whatever is installed. |

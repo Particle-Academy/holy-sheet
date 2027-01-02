@@ -8,13 +8,16 @@ namespace HolySheet\Exchange;
  * One portable table -> RFC 4180 CSV (SPEC 12).
  *
  * Formula-injection escaping is ON by default: a `string` or `error` field
- * beginning with `=`, `+`, `-`, `@`, TAB or CR is prefixed with `'` before it
+ * beginning with a formula lead (also behind controls or invisible text) is prefixed with `'` before it
  * is quoted, and reported `csv-escaped`. Numbers are never escaped. Only the
  * HOST turns it off (`escapeFormulas: false`).
  */
 final class Csv
 {
-    private const LEADS = ['=', '+', '-', '@', "\t", "\r"];
+    private const LEADS = ['=', '+', '-', '@', "\t", "\r", "\n"];
+
+    /** Same invisible characters as Guard::INVISIBLE, plus controls and spaces. */
+    private const FORMULA_PREFIX = '/\A([\x00-\x20\x7F\x{00A0}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{FEFF}\x{180E}\x{061C}\x{E0000}-\x{E007F}]*)([=+@-])/u';
 
     /**
      * `toCsv(table, options?)`; options `{escapeFormulas?: bool = true, display?: bool = false}`.
@@ -55,7 +58,7 @@ final class Csv
                 } else {
                     $f = Display::canonical($t, $cell['v'] ?? null);
                 }
-                if ($escape && ($t === 'string' || $t === 'error') && $f !== '' && \in_array($f[0], self::LEADS, true)) {
+                if ($escape && ($t === 'string' || $t === 'error') && self::needsFormulaEscape($f)) {
                     $f = "'".$f;
                     $rep->add('csv-escaped', $cp);
                 }
@@ -72,5 +75,22 @@ final class Csv
         }
 
         return ['text' => $text, 'report' => $rep->build()];
+    }
+
+    private static function needsFormulaEscape(string $text): bool
+    {
+        if ($text === '') {
+            return false;
+        }
+        if (\in_array($text[0], self::LEADS, true)) {
+            return true;
+        }
+        if (preg_match(self::FORMULA_PREFIX, $text, $matches) !== 1) {
+            return false;
+        }
+
+        // Spaces keep signed prose literal; only the decision ignores a prefix.
+        return $matches[2] === '=' || $matches[2] === '@'
+            || (! str_contains($matches[1], ' ') && ! str_contains($matches[1], "\u{00A0}"));
     }
 }
